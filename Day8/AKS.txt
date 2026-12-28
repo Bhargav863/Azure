@@ -1,0 +1,212 @@
+AKS
+---
+
+
+Search for Kubernetes Service --> Create --> Kubernetes Cluster
+
+Basics
+Subscription : Azure subscription 1
+Resource group : k8s-rg
+Cluster preset configuration : dev/test
+Kubernetes cluster name : reyak8s
+Region : Central India
+Fleet Manager : None
+Availability zones : select 1
+AKS pricing tier : FREE
+Enable long-term support : NO
+Kubernetes version : 1.33.5
+Automatic upgrade  : Enabled with patch
+Automatic upgrade scheduler : Every week on Sunday (recommended)
+Node security channel type : NodeImage
+Security channel scheduler : Every week on Sunday (recommended)
+Authentication and Authorization : Local account with Kubernetes RBAC
+
+
+Node pools
+----------
+Enable node auto-provisioning : NO
+Under Node pools --> click on Node Size --> standard_D4ds_v5(change) --> 
+
+click on agentpool
+
+Node pool name : agentpool
+Mode: system
+OS SKU: ubuntu Linux
+Availability zones : select 1
+Node size: choose a size: D2ps_v6
+Scale method : auto scale
+Minimum node count : 1
+Max node count: 1
+Update
+
+Enable virtual nodes : NO
+
+Under Networking
+--------------
+Enable private cluster : NO
+Set authorized IP ranges: NO
+Network configuration : Azure CNI Overlay
+Bring your own Azure virtual network : NO
+DNS name prefix : reyak8s-dns
+Enable Cilium dataplane and network policy : NO
+Network policy: Calico
+Load balancer: standard
+
+
+
+Integrations
+------------
+Azure Container Registry : Container registry : new --> 
+Registry Name: reyaacr
+Admin user: Enabled
+SKU : standard
+Enable Istio : NO
+Azure Policy : Disabled
+
+
+
+Monitoring
+-----------
+Enable Container Logs : Disabled
+Enable Prometheus metrics : Enabled
+Azure Monitor workspace : (new) defaultazuremonitorworkspace-cin
+Enable Grafana : Enabled
+Grafana Instances : (new) grafana-20251214092625
+Prometheus community alert rules : (29/29 selected) (3/3 rule groups)
+Alert rules : 2 rules
+
+
+Security
+--------
+Microsoft Defender for Cloud : Free
+OpenID Connect (OIDC) : Enabled
+Workload Identity : Enabled
+Image Cleaner : Enabled
+Tags : None
+
+Advanced
+-------
+Infrastructure resource group
+MC_k8s-rg_reyak8s_centralindia
+
+
+IT will take ~15mins
+
+
+Create a ubuntu VM
+---------------------
+
+Resource group: k8s-rg
+Security type : standard
+image: ubuntu
+Size: Standard_B1s
+username: azureuser
+generate key
+OS disk type : standard
+
+
+Virtual network : aks_vnet
+subnet: aks_subnet
+PubliP: create
+NIC network security group : None [already a NSG has been created and attached to subnet, later we add SSH on this]
+
+Go to VM --> Networking --> Networking Settings --> Create a port rule and add SSH
+
+
+
+
+Install Azurecli
+--------------
+sudo apt update && sudo apt upgrade -y
+curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+az --version
+
+az login --use-device-code
+
+az account show
+
+
+curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+curl -LO "https://dl.k8s.io/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl.sha256"
+echo "$(cat kubectl.sha256)  kubectl" | sha256sum --check
+sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+chmod +x kubectl
+mkdir -p ~/.local/bin
+mv ./kubectl ~/.local/bin/kubectl
+
+kubectl version --client
+
+
+
+az aks get-credentials \
+  --resource-group k8s-rg \
+  --name reyak8s
+
+
+kubectl get nodes
+
+
+kubectl get namespaces
+kubectl get pods -A
+
+
+vi deploy.yml
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+  labels:
+    app: nginx
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:latest
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+
+
+vi service.yml
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: nginx
+  ports:
+  - protocol: TCP
+    port: 80        # Service port
+    targetPort: 80 # Container port
+
+
+
+kubectl create -f deploy.yml
+kubectl create -f service.yml
+
+kubectl get service
+
+
+Search for load balancer --> and see already a LB has been created by Azure AKS
+
+Go to AKS --> Kubernetes resources --> Workloads --> Pods 
+ 
+Go to AKS --> Kubernetes resources --> Services and ingress --> Services 

@@ -1,0 +1,487 @@
+Architecting 2 subnets, 1 public and 1 private . Access internet using NAT
+-----------------------------------------------------------------------------------
+
+First Create RG : Mumbai-RG
+
+VNET - Mumbai-vnet = 192.168.0.0/16
+delete default subnet
+we will create own subnets later
+
+lets create subnets
+-------------------
+go to vnet --> settings --> Subnets --> Create
+
+Create Public subnet - 192.168.1.0/24 [keep defaults]
+Name: Public subnet
+Starting address: 192.168.1.0/24
+Enable private subnet (no default outbound access): uncheck
+rest defaults
+
+Create Private subnet - 192.168.2.0/24
+Enable private subnet (no default outbound access): Check
+Name: Private Subnets
+
+
+Create a Public RT with internet and Private RT with Internet using NAT
+---------------------------------------------------------------
+Go to Route tables
+
+Create Public RT
+-----------------
+Region: Central India
+Name: Public-RT
+Propagate gateway routes: yes
+
+
+Similarly Create Private RT
+--------------------------
+Region: Central India
+Name: Private-RT
+Propagate gateway routes: yes
+
+Now Associate Subnets with Route Table
+------------------------------------
+
+Go to Route table
+
+Go to Public RT --> Settings--> Subnets --> Associate --> Public Subnet
+
+give internet access to public subnet
+-------------------------------------
+Go to Public RT --> Settings--> Routes --> Add route -->
+routename: internet,
+Destination type: IP address,
+Destination IP: 0.0.0.0/0
+next hop: internet
+
+
+Go to Private RT --> Settings--> Subnets --> Associate --> Private Subnet
+
+No routes needed: because Azure provides a default SNAT temporary
+For permanent outbound internet We will create NAT later
+
+GO to NSG and create NSG
+------------------------
+Name: Mumbai-NSG
+After creating NSG -> settings --> inbound rules --> SSH [keep defaults, select only service ssh and http]
+
+Create a Public VM   -- enable public ip, NSG = mumbai-nsg
+Create a Private VM -- don't enable public ip, NSG = mumbai-nsg
+
+Connect to Public VM using mobaxterm
+from here connect to private VM
+sudo -s
+vi mumbai-vm_key
+copy paste key
+
+chmod 400 mumbai-vm_key
+
+ssh -i mumbai-vm_key azureuser@192.168.2.4
+
+sudo -s
+
+
+apt install apache2 -y [it will not work, because no NAT]
+
+===============================
+
+Note: Till march, even though there is no NAT, internet works here because of SNAT. Now they have removed this and made NAT mandatory.
+
+Before theory
+--------------
+here we have internet access because there is a default outbound rule in NSG for internet
+Azure VMs without NAT still have default outbound Internet because it has default Azure SNAT(Source Network Address Translation (SNAT))
+
+Go to NSG --> Outbound --> see all traffic to Internet
+If you want to block, Add outbound rule
+
+Source: Any
+Source port ranges: *
+Destination: Service Tag
+Destination service tag: Internet
+Service: Custom
+Destination port ranges: *
+Protocol: Any
+Action: DENY
+Name: internetdeny
+
+apt install apache2 -y
+
+Now, Delete the RULE again to get internet access
+
+Default Outbound Access (Azure SNAT)
+-----------------------------------
+Setup:     Automatic (no setup needed if no NAT)
+Public IP Control: Azure uses ephemeral public IPs (unknown, changes often)
+Reliability: Limited scalability — shared Azure fabric SNAT
+SNAT Port Limitations: Very few ports (shared) → risk of SNAT exhaustion
+Outbound IP visibility: Changes anytime → unpredictable
+Recommended for: Testing, small dev workloads
+Cost: Free
+
+Azure NAT Gateway
+-----------------
+Setup:     Must explicitly create and associate with subnet
+Public IP Control: You assign your own static Public IP or IP Prefix
+Reliability: Fully managed, highly scalable, dedicated SNAT
+SNAT Port Limitations: Large SNAT port pool per VM (65,000 per IP × up to 16 IPs)
+Outbound IP visibility: Fixed → stable, auditable outbound IP
+Recommended for: Production, secure enterprise workloads
+Cost: Small hourly + data processing cost
+
+=================================================================
+
+
+Create NAT
+----------
+NAT gateway name: MumbaiNAT
+SKU: Standard
+Availability zone : zone1
+NEXT
+Outbound
+---------
+Add Public IP addresses: create a new public ip --> Name: nat-pip
+Public IP prefix: None
+VNET:
+SUbnet: select Private Subnet
+Create
+
+Go to Subnet --> Private Subnet --> See NAT is assigned if not Assign NAT Gateway --> NSG- dont select --> Route table (Private RT)
+
+AS we didn't selected NSG which has internet outbound, now the traffic is going to NAT
+
+Now apt install apache2 -y on private VM, it works because of NAT
+
+Connect to Private VM using Bastion
+--------------------------------
+Authentication Type: SSH Private Key from Local File
+Username: azureuser
+Local File : "mumbai-key.pem"
+connect
+
+
+Creating 2 Private VM's in Private SUbnet and Load Balancer in Public Subnet
+-------------------------------------------------------------------------
+
+We already have one private VM created , use the same and use user-data script another notepad and install manually the application
+
+check application is working using curl localhost because as it is private VM we cannot access application from outside
+
+curl -v http://localhost
+
+Create another second Private VM and dont assign public IP having user-data
+
+Connect through Bastion or thourgh public VM and then ssh to private VM  [you should be already logged in to Private VM]
+
+
+Create a Load Balancer
+---------------------
+Before that create a subnet(lb-subnet) for load balancer separately with mumbai-nsg attached
+Name: lb-subnet
+Starting address: 192.168.3.0
+Enable private subnet (no default outbound access): uncheck
+Network security group: mumbai-nsg
+
+Go to mumbai-NSG
+
+Add a inbound rule -->
+source: any
+source port ranges: *
+Destination: any
+service: custom
+Destination port ranges: 65200-65535
+Name: lb-rule
+
+*****  Add HTTP rule also in Mumbai NSG
+
+Create Application Gateway Load Balancer
+-------------------------------------
+Application gateway name: myloadbal
+Tier: Basic
+Virtual network: Mumbai-vnet
+Subnet: lb-subnet
+Frontend IP address type: Public
+Public IPv4 address: Add new - lb-pip
+
+Add a backend pool
+Name: lbbackend
+Backend targets: Virtual Machine --> select Private VM
+
+Routing rules
+Add a routing rule
+Rule name: Myrule
+Priority: 1
+Listener name: httplistener
+Keep all defaults
+
+Backend targets
+Backend target : select
+Backend settings : Add new --> name: httpbackendsettings
+
+Add Path /something if required
+
+Create
+
+Access load balancer IP or DNS name
+
+
+=============
+VNET PEERING
+=============
+
+Keep the Mumbai-VNET, lets use the same. We should have VNET, NSG, 1 public VM, 1 private VM
+Keep login to private VM from public VM
+
+use same resource group
+Create VNET : Ireland-VNET - 192.169.0.0/16
+delete default subnet
+
+lets create subnet[No need public subnet here, lets create private subnet because for Peering]
+Connecting from Mumbai Private VM to Ireland Private VM [no necessity to create public subnet, and public RT's]
+-------------------
+go to vnet --> settings --> Subnets --> Create
+
+Create Private subnet - 192.169.2.0/24
+
+Name: Ireland-Private-Subnet
+Enable private subnet (no default outbound access): uncheck
+NSG: mumbai-nsg
+
+
+Create Private RT
+---------------------------------------------------------------
+Go to Route tables
+
+Create Private RT
+--------------------------
+Region: Central India
+Name: Ireland-Private-RT
+Propagate gateway routes: yes
+
+Now Associate Subnets with Route Table
+------------------------------------
+
+Go to Route table
+
+Go to Ireland-Private RT --> Settings--> Subnets --> Associate --> Ireland-Private Subnet
+
+No routes needed: because Azure provides a default SNAT temporary
+For permanent outbound internet We will create NAT later
+
+use existing  Mumbai nsg
+
+Create a Private VM in Ireland-VNET with Ireland-Private-Subnet -- don't enable public ip  [No need to create public VM because we need to connect from mumbai pvt to ireland pvt], Mumbai NSG
+
+
+TASK: Now connect from Mumbai private VM to Ireland private VM with VNET PEERING
+-------------------------------
+
+Now go to Mumbai VNET --> Peering --> Add
+
+Remote virtual network summary
+---------------------------
+Peering link name: MumbaiToIreland
+Peering type: Virtual Network
+I know my resource ID : dont select [if required, search for ireland-vnet --> properties --> resourceid]
+Virtual network: Ireland-vnet
+
+Remote virtual network peering settings
+-------------------------------------
+Allow 'ireland-vnet' to access 'mumbai-vnet : check it
+Allow 'ireland-vnet' to receive forwarded traffic from 'mumbai-vnet: check it
+rest 2 leave it
+
+Local virtual network summary
+---------------------------
+Peering link name : MumbaitoIreland
+select first 2 only
+
+
+Login to Mumbai Public VM to Private VM --> sudo -s --> create pem file --> ssh -i pem azureuser@192.169.2.4
+
+
+
+Types of Load Balancers
+=======================
+
+Service               Layer     Scope         SSL Term.     WAF       Use Case
+-----------------------------------------------------------------------------
+Load Balancer        4           Regional     No     No      VM pools, non-HTTP
+
+Application Gateway 7           Regional            Yes     Yes      Web apps, API routing
+
+Front Door        7           Global            Yes     Yes      Global web apps, CDN-like
+
+Traffic Manager       DNS           Global            No     No      DNS failover/routing
+
+
+
+AWS Service            Azure Equivalent                              Main Purpose
+--------------------------------------------------------------------------------------------
+Global Accelerator    Traffic Manager + Load Balancer                      Global TCP/UDP routing
+CloudFront            Azure CDN                                      Static content delivery
+CloudFront + WAF    Azure Front Door                              Global HTTP(S) + security
+
+
+| Feature               | Load Balancer | Application Gateway | Traffic Manager | Front Door       |
+| --------------------- | ------------- | ------------------- | --------------- | ---------------- |
+| Layer                 | L4            | L7                  | DNS             | L7 (Global Edge) |
+| Protocol              | TCP/UDP       | HTTP/HTTPS          | DNS             | HTTP/HTTPS       |
+| Web/WAF               | No            | Yes                 | No              | Yes              |
+| Global Routing        | No            | No                  | Yes             | Yes              |
+| Autoscaling           | Yes           | Yes (V2)            | N/A             | Yes              |
+| Static Content Accel  | No            | No                  | No              | Yes              |
+| Multi-region Failover | No            | No                  | Yes             | Yes              |
+
+
+✅ Azure Availability Set
+=========================
+
+1. What is an Availability Set?
+
+An Availability Set protects your application from:
+
+✔ Hardware failures (Fault Domains – FDs)
+Servers in Azure racks with separate power + network.
+
+✔ Maintenance reboots (Update Domains – UDs)
+Azure updates hosts domain-by-domain, not all at once.
+
+👉 If you place 2+ VMs into the same availability set, Azure guarantees:
+
+VMs are spread across multiple fault domains
+VMs are spread across multiple update domains
+
+At least one VM stays up during maintenance.
+
+Key Rule:
+🚫 You cannot add an existing VM to an availability set
+✔ Must choose an availability set at VM creation.
+
+
+| Feature                  | Meaning                                                 |
+| ------------------------ | ------------------------------------------------------- |
+| **Fault Domains (FDs)**  | Physical separation of racks (e.g., FD0, FD1, FD2).     |
+| **Update Domains (UDs)** | Logical groups controlling maintenance (e.g., UD0–UD5). |
+| **Recommended VMs**      | Always deploy **2+ VMs** in a set.                      |
+
+
+
+Load Balancer LAB
+==================
+
+Create a windows VM1 and Windows VM2 in same Availability set
+
+While creating a win VM1 and VM2
+Availability options : Availability set
+Availability set: create new
+Security Type: Standard
+Image: Windows Server 2025 Datacenter -x64 Gen2
+Size: 4GB RAM
+username: azureuser
+password: Root@123456789
+Inbound port: http, rdp
+Assign Public ip
+NIC network security group: new nsg
+Delete public IP and NIC when VM is deleted: check
+
+Go to NSG that we have created and enable RDP and HTTP
+
+
+Login to VM's both and setup IIS
+
+Server Manager --> Local Server : IE Enhanced Security Configuration : OFF
+Dashboard- -> Add roles and features
+Next , Next and in Server roles : select webserver IIS , next, next and install
+
+Go to C Drive --> Inetpub --> wwwroot --> iis --> edit and add after <head> .. THIS IS WIN VM1
+
+Go to C Drive --> Inetpub --> wwwroot --> iis --> edit and add after <head> .. THIS IS WIN VM2
+
+http://ip
+
+Search for Load Balancers -> load balancers
+
+Create --> Standard Load Balancer
+Name: mylb
+Region: Central India
+SKU : Standard
+Type: Public
+Tier: Regional
+
+Frontend IP configuration
+--------------------------
++ Add Frontend IP Configuration
+
+Name: FEIP[Frontend IP]
+Public IP address: Create new : FIP
+Gateway Load Balancer: NONE
+
+Backend Pool
+------------
++ Add backend pool
+Name: mybackend
+Virtual Network: select vnet
+Backend Pool Configuration: NIC
+IP configurations: Add --> select VM1 and VM2
+
+Inbound rules
+--------------
++ Add a load balancing rule -->
+Name: mylbrule
+IP Version: IPv4
+Frontend IP address: select
+Backend pool : select
+Protocol: TCP
+port: 80
+Backend port: 80
+Health Probe : Create new --> Name: myhealthprobe , Protocol: TCP, rest keep defaults ---> save
+
+Keep defaults No outbound
+Review and Create
+
+
+Go to Resource or Load balancer --> setting --> Frontend IP --> put IP in browser  [it just]
+
+Azure Load Balancer DOES NOT automatically provide a DNS name.
+
+Search for Public IP --> FIP --> configuration --> DNS label name: mywebapp.centralindia.cloudapp.azure.com
+
+for makeup --> DNS Zone
+
+
+
+Configure Azure VM Backup and Restore using Recovery Services Vault
+=====================================
+
+Launch a VM
+
+Search for Recovery Services vault
+Create
+Vault name: myvault
+Rest keep all defaults
+
+
+Go to Recovery Service Vault
+on Blade --> Get started --> Backups
+Where is your workload running? = Azure
+What do you want to backup? = VM
+Backup
+Standard
+Virtual machines : Add - select VM
+
+Protected items--> Backup items --> Azure Virtual Machine --> it shows Warning (Initial backup pending) , because it is waiting for schedule
+click on view details --> backup now --> put tomorrow date-> ok
+   
+Refresh the Page
+
+Check the status in Recovery Service Vault --> Monitoring --> Backup jobs
+
+It will take atleast 30 mins time
+
+Delete the VM and then come to Backups and recovery the VM like below
+
+Protected items --> Backup items --> Azure Virtual Machine --> view Details --> Restore VM --> select restore point --> OK
+Restore target --> Create new --> select options --> staging location =? might need to create a storage account
+
+for deleting .. first stop backups -> and delete

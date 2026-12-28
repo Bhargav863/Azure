@@ -1,0 +1,179 @@
+Azure File Sync
+================
+
+Azure File Sync is a service from Microsoft that lets you sync your on-premises file servers with Azure cloud storage.
+
+Azure File Sync is a Microsoft Azure service that enables centralized file sharing in the cloud using Azure Files, while maintaining local caching on Windows Servers for low-latency access.
+
+It acts like a bridge between your local server and the cloud.
+-----------------------------------------------------------
+Frequently used files → stay on your local server
+Rarely used files → stored in Azure (cloud)
+But everything appears as if it’s local
+
+
+
+Centralized Cloud Storage with Local Performance
+-------------------------------------------------
+Primary storage: Files stored in Azure file shares (cloud)
+Local caching: Frequently accessed files cached on Windows Server(s) for fast local access
+Sync engine: Keeps cloud and local caches synchronized automatically
+
+
+Cloud Tiering (Intelligent Tiering):
+-------------------------------------
+Frequently accessed files: Cached locally
+Infrequently accessed files: Stub files (pointers) remain locally, actual data in cloud
+User-transparent: Files open seamlessly from cloud when accessed
+
+
+Architecture Components:
+-----------------------
+Storage Sync Service (Control plane resource)
+
+Sync Group (Defines sync relationships)
+
+Azure File Share (Cloud endpoint)
+
+Server Endpoints (Local folders on Windows Server)
+
+Cloud Endpoint (Pointer to Azure file share)
+
+
+
+Company HQ (Azure File Share)
+        ↑
+    [Azure File Sync]
+        ↙          ↘
+Branch Office 1    Branch Office 2
+(Windows Server)   (Windows Server)
+    Local cache       Local cache
+
+
+
+See the architecture diagram 
+==============================
+
+End-to-End Flow
+---------------
+🟢 1. User accesses files (Local Office)
+--------------------------
+A user in Office 1 / Branch Office opens or edits a file
+The file is stored on the Local File Server
+
+👉 This gives fast local access (no internet delay)
+
+🔁 2. Sync to Azure Cloud
+-------------------------
+The local server is connected to Azure File Share
+Changes made locally are:
+📤 Uploaded to Azure
+📥 Synced across other connected servers
+
+👉 This ensures all locations stay updated
+
+☁️ 3. Cloud becomes central storage
+---------------------------------
+Azure File Share acts as the central hub
+All branch offices sync with this cloud storage
+
+👉 Think: one source of truth in the cloud
+
+🔥 4. Cloud Tiering (Smart Storage)
+-----------------------------------
+Frequently used files → stay on local server (Hot Data)
+Rarely used files → moved to cloud (Cold Data)
+
+👉 Saves disk space while keeping files visible
+
+🏢 5. Multi-Site Sync
+------------------------
+Other offices (e.g., Branch Office):
+Automatically receive updated files
+Access them locally
+
+👉 Enables real-time collaboration across locations
+
+💾 6. Backup & Restore
+------------------------
+Since files are stored in Azure:
+Data is automatically protected
+Easy to recover if local server fails
+
+👉 Built-in disaster recovery
+
+LAB
+===
+
+Flow
+----
+Client Machine WIN ---> WIN VM(agent) --> File Sync --> File share
+
+
+(Agent)Launch 1 Win VM 2025 DataCenter and while creating B2s 4GB RAM --> Add disk --> 4 GB Disk (Standard SSD LRS) - delete when vm
+Go with the flow --> create vnet, nsg(make sure later it has RDP)
+
+Login to the windows VM and Go to Disk Management --> Make the 4GB avaiable --> Right Click and create a new simple volume--> it will create a F drive.
+
+
+And create a folder in D drive and right click sharing --> Advance sharing --> Share the Fodler -->  permissions --> everyone
+
+
+Create a storage account 
+------------------------
+Storage account name: mystoragereyaact
+Preferred storage type: Azure files
+File share billing: Pay as you go
+Redundancy: LRS
+
+Go to Storage account
+Data Storage -->  file share --> + file share -- Name: Myfileshare --> Access tier: Transcation
+disable backup --> Edit Quota 50GB
+
+
+Search for Azure File Sync
+Select RG
+Storage sync service name: reyafilesync
+keep all defaults
+Create
+ 
+Note: File Sync will act like a mediator to get data from on-prem to File Share
+
+After creation:
+Sync --> Create a sync group --> select storage account --> select file share
+
+Blade --> Under sync group --> there is Registered server --> nothing here  yet
+
+download a tool, Azure file sync agent , select OS and copy that to Win VM and install in windows VM
+https://www.microsoft.com/en-us/download/details.aspx?id=57159
+
+In Win VM --> server manager --> IE Enchanced Security Configuration --> OFF
+
+Run the Agent --> continue and select option and register server
+Continue the process and login to azure portal with email/pwd --> select subscription --> storage class --> file share
+
+IN Azure File Sync --> Sync Group --> demogrp --> Add SErver Endpoint --> select register server --> Path --> D:\sharefolder
+Now see that in Register servers
+
+Create a another VM2 no need 4GB disk 
+--------------------------------
+Now be in Win VM2 --> RUN --> \\privateip-of-vm1 -->  put some  txt file
+
+Go to Storage Account --> File share --> Browser --> we can see the file
+
+This is now going through file sync and storing data in storage account --> File Share
+	
+
+
+WIN1/VM1 works as a agent because we have installed FileSync agent in VM1
+WIN2/VM2 is a sample machine where we accessed WIN1 and put the data, and that data is sync through filesync to Fileshare
+
+First unregister server , delete Server Endpoint , next Sync group and then file sync
+and delete resource group
+
+
+
+
+
+
+

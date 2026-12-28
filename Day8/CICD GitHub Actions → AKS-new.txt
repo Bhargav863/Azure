@@ -1,0 +1,265 @@
+CI/CD: GitHub Actions → AKS
+-----------------------------
+
+
+https://github.com/ReyazShaik/azure-aks-ci-cd.git
+
+
+GitHub Repo
+   ↓ (push)
+GitHub Actions
+   ↓
+Build Docker Image
+   ↓
+Push to Azure Container Registry (ACR)
+   ↓
+Deploy to AKS using kubectl
+
+Prerequisites (One-time)
+----------------------
+Azure subscription
+
+AKS cluster (running)
+
+Azure Container Registry (ACR)
+
+GitHub repository with:
+
+Dockerfile
+
+Kubernetes YAML files
+
+Azure CLI installed (local or Cloud Shell)
+
+
+=================
+
+We can use cloud shell for this project
+----------------------------
+
+az login --use-device-code
+
+az account show
+
+
+install kubectl on cloudshell
+-----------------------------
+
+curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+curl -LO "https://dl.k8s.io/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl.sha256"
+echo "$(cat kubectl.sha256)  kubectl" | sha256sum --check
+sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+chmod +x kubectl
+mkdir -p ~/.local/bin
+mv ./kubectl ~/.local/bin/kubectl
+
+kubectl version --client
+
+
+replace the resource group and clustername to get authenticated
+--------------------------------------------------------------
+
+If you already have a cluster created connect to it with below command
+
+az aks get-credentials --resource-group k8s-rg --name reyak8s --overwrite-existing
+
+
+kubectl get nodes
+
+
+kubectl get namespaces
+kubectl get pods -A
+
+
+Create Azure Service Principal (CI/CD Identity)
+--------------------------------------------
+
+az ad sp create-for-rbac \
+  --name github-actions-aks \
+  --role contributor \
+  --scopes /subscriptions/81652094-be63-4fb4-870b-c326131700ef \
+  --sdk-auth
+
+
+{
+  "clientId": "584274aa-c12e-4961-812d-ec5ee92ad280",
+  "clientSecret": "xxxxxxxxx",
+  "subscriptionId": "81652094-be63-4fb4-870b-c326131700ef",
+  "tenantId": "9d35ce4d-bf3a-4ae5-b6d3-6c1faf8c3d53",
+  "activeDirectoryEndpointUrl": "https://login.microsoftonline.com",
+  "resourceManagerEndpointUrl": "https://management.azure.com/",
+  "activeDirectoryGraphResourceId": "https://graph.windows.net/",
+  "sqlManagementEndpointUrl": "https://management.core.windows.net:8443/",
+  "galleryEndpointUrl": "https://gallery.azure.com/",
+  "managementEndpointUrl": "https://management.core.windows.net/"
+}
+
+
+
+
+
+
+
+
+
+If you want to start from scratch follow below
+============================================
+
+
+1️⃣ Azure One-Time Setup
+----------------------
+Create ACR
+----------
+az acr create \
+  --resource-group k8s-rg \
+  --name reyaacr \
+  --sku Basic
+
+
+Optional [If you dont have AKS create below, if you have use the same]
+-----------
+Create AKS (attach ACR)
+----------------------
+az aks create \
+  --resource-group k8s-rg \
+  --name my-aks \
+  --node-count 2 \
+  --attach-acr reyaacr \
+  --generate-ssh-keys
+
+
+🔑 Important: --attach-acr removes image-pull auth problems.
+
+
+
+Connect to the Cluster
+----------------------
+
+Go to VM 
+
+az aks get-credentials \
+  --resource-group k8s-rg \
+  --name my-aks
+
+
+============================================================
+GitHub
+------
+azure-aks-ci-cd
+
+
+2️⃣ GitHub Secrets (ONLY these)
+-------------------------
+
+| Secret              | Value   |
+| ------------------- | ------- |
+| `AZURE_CREDENTIALS` | SP JSON |
+| `RESOURCE_GROUP`    | k8s-rg  |
+| `AKS_CLUSTER_NAME`  | my-aks  |
+| `ACR_NAME`          | reyaacr |
+
+
+All files are in GitHub repo
+
+it has a deployment.yaml
+it has a Dockefile
+it has a githubactions yaml file
+
+
+
+
+
+name: Deploy to AKS
+
+on:
+  push:
+    branches: [ "main" ]
+
+env:
+  IMAGE_NAME: web
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    # Login to Azure
+    - uses: azure/login@v2
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    # Login to ACR
+    - run: az acr login --name ${{ secrets.ACR_NAME }}
+
+    # Build & Push (amd64 enforced)
+    - name: Build and Push
+      run: |
+        IMAGE=${{ secrets.ACR_NAME }}.azurecr.io/${{ env.IMAGE_NAME }}:${{ github.sha }}
+        docker build --platform linux/amd64 -t $IMAGE .
+        docker push $IMAGE
+        echo "IMAGE=$IMAGE" >> $GITHUB_ENV
+
+    # Set AKS context
+    - uses: azure/aks-set-context@v4
+      with:
+        resource-group: ${{ secrets.RESOURCE_GROUP }}
+        cluster-name: ${{ secrets.AKS_CLUSTER_NAME }}
+
+    # Deploy
+    - name: Deploy
+      run: |
+        sed "s|IMAGE|$IMAGE|g" k8s/deployment.yaml | kubectl apply -f -
+
+
+
+
+In cloud shell or VM 
+
+kubectl get services
+
+
+1️⃣ Delete AKS Cluster
+-----------------
+az aks delete \
+  --name my-aks \
+  --resource-group aks-rg \
+  --yes \
+  --no-wait
+
+
+Explanation:
+
+--yes → skip confirmation prompt
+
+--no-wait → don’t wait for deletion to complete
+
+This deletes the cluster but does not delete the resource group unless you delete it explicitly.
+
+2️⃣ Delete Azure Container Registry (ACR)
+--------------------------------
+
+az acr delete \
+  --name reyaacr \
+  --resource-group aks-rg \
+  --yes
+
+
+--yes → skip confirmation prompt
+
+Make sure the registry name is correct; this cannot be undone.
+
+3️⃣ Optional: Delete Entire Resource Group (all resources inside)
+-------------------------------------------------
+
+If you want to remove everything (cluster + ACR + any other resources):
+
+az group delete \
+  --name aks-rg \
+  --yes \
+  --no-wait
+
+
+This will delete all resources inside aks-rg. Use with caution.
+

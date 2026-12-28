@@ -1,0 +1,276 @@
+Azure Container app with GitHub CI/CD
+====================================
+
+GitHub Repo
+   ↓ (push)
+GitHub Actions
+   ↓
+Build Docker Image
+   ↓
+Push to Azure Container Registry (ACR)
+   ↓
+Deploy to Azure Container App
+
+
+Steps
+====
+1. Create ACR - Azure Container Registry (ACR)
+2. Create Container App - Azure Container App + Environment
+3. Integrate with GitHub actions - GitHub repository with a Dockerfile  -- repo azure-container-app-cicd
+
+1. Create ACR - Azure Container Registry (ACR) - 
+=============================================
+
+Search for Container Registries
+Create
+
+Basics
+-------
+
+Subscription : Azure subscription 1
+Resource Group : test-rg
+Registry name : reyaz
+Location : Central India
+Domain name label scope : Unsecure
+Availability zones: Disabled
+Pricing plan : Basic
+Role assignment permissions mode : RBAC Registry Permissions
+
+Networking
+-----------
+Public network access : Yes
+Encryption : Customer-Managed Key : Disabled
+Identity : None
+Key Vault : None
+Encryption key : None
+Version  : None
+
+Create
+
+Enable Admin User
+-----------------
+ACR Repo --> Settings --> Access Key --> Enable Admin user
+
+username: reyaz
+copy the password: 8eoukjR2LOw6J8zImAmXTULO0ih2Ak6rXCwElYdWmxQES2YftsY3JQQJ99CKACGhslBEqg7NAAACAZCRWSr4
+
+
+
+STEP 2 — Create Container App 
+======================================
+
+
+Search container app
+===================
+Create
+
+Project details
+Subscription: Azure subscription 1
+Resource group : test-rg
+Container app name : reyacontapp
+Optimize for Azure Functions : NO
+Deployment source : Container Image
+
+
+Container Apps Environment
+---------------------------
+Show environments in all regions : NO
+Region : centralindia
+Container Apps Environment : New
+Log Analytics workspace (New) : workspacenetworkwatcherrgaa26
+
+
+Container : 
+-----------
+Use quickstart image : NO
+Name : reyacont
+Image source : Docker hub or other registries
+Image type: public
+Image and tag: nginx:latest  [for now, later we use our own image]
+
+
+Registry authentication
+----------------------
+Keep all defaults
+
+Number of CPU cores : 0.5
+Memory size (Gi): 1
+
+Ingress settings
+----------------
+Ingress : Check
+Ingress traffic : Accepting traffic from anywhere
+Ingress type : HTTP
+Transport : Auto
+Insecure connection  : Allowed
+Target Port : 80
+Session affinity : NO [stickyness]
+
+Open in browser : you should see nginx
+
+https://reyacontapp.delightfulocean-02036fa2.centralindia.azurecontainerapps.io
+
+
+STEP 3 — Enable Managed Identity
+================================
+Go to Container App 
+
+overview --> Security --> Identity --> System assigned -> status = ON --> Save
+
+STEP 4 — Give ACR Permission
+============================
+
+Go to ACR (reyaz)→ Access control IAM → Add role assignment --> acrpull --> managed identity --> select members --> 
+managed identity --> Container APP --> reyacontapp
+
+Note: Go to ACR --> Settings --> Access Key --> Enable Admin
+
+STEP 5 — GitHub Repo (ONLY 2 FILES) - 
+=====================================
+students: fork azure-container-app-cicd
+
+
+STEP 6 — Create Service Principal
+================================
+
+Open CloudShell 
+
+az ad sp create-for-rbac \
+  --name github-actions-sp \
+  --role contributor \
+  --scopes /subscriptions/81652094-be63-4fb4-870b-c326131700ef \
+  --sdk-auth
+
+
+output
+------
+{
+  "clientId": "8f65e9ae-9b36-476d-98c9-a2fc1144d673",
+  "clientSecret": "xxxx",
+  "subscriptionId": "81652094-be63-4fb4-870b-c326131700ef",
+  "tenantId": "9d35ce4d-bf3a-4ae5-b6d3-6c1faf8c3d53",
+  "activeDirectoryEndpointUrl": "https://login.microsoftonline.com",
+  "resourceManagerEndpointUrl": "https://management.azure.com/",
+  "activeDirectoryGraphResourceId": "https://graph.windows.net/",
+  "sqlManagementEndpointUrl": "https://management.core.windows.net:8443/",
+  "galleryEndpointUrl": "https://gallery.azure.com/",
+  "managementEndpointUrl": "https://management.core.windows.net/"
+}
+
+
+GitHub--> azure-container-app-cicd → Settings → Secrets → Actions --> New Repository secrets
+
+
+AZURE_CREDENTIALS = <full JSON>
+ACR_LOGIN_SERVER = reyaz.azurecr.io
+
+
+STEP 8 — GitHub Actions Pipeline
+===============================
+Go to Repository : azure-container-app-cicd
+
+Add new files:
+
+.github/workflows/deploy.yml
+
+
+Make sure change values of container app and resource grp in the below workflow last lines
+          --name reyacontapp \
+          --resource-group test-rg \
+
+name: Deploy HTML to Azure Container Apps
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  IMAGE_NAME: html-app
+  REGISTRY: ${{ secrets.ACR_LOGIN_SERVER }}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Login to Azure
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    # Use ACR login via Azure CLI (no password needed)
+    - name: Login to ACR
+      run: |
+        az acr login --name $(echo $REGISTRY | cut -d'.' -f1)
+
+    - name: Build image
+      run: |
+        docker build --platform linux/amd64 -t $REGISTRY/$IMAGE_NAME:${{ github.sha }} .
+
+    - name: Push image
+      run: |
+        docker push $REGISTRY/$IMAGE_NAME:${{ github.sha }}
+
+    - name: Deploy to Container Apps
+      run: |
+        az containerapp update \
+          --name reyacontapp \
+          --resource-group 6pm-rg \
+          --image $REGISTRY/$IMAGE_NAME:${{ github.sha }}
+
+
+
+See the GitHub actions status
+
+If Error on Unauthorized
+-----------------------
+
+az containerapp registry set --name reyacontapp --resource-group 6pm-rg --server reyaz.azurecr.io --identity system
+
+az containerapp registry list --name reyacontapp --resource-group 6pm-rg
+
+you should see something similar to
+
+[
+  {
+    "identity" : "system",
+    "Server" : "reyaz.azurecr.io"
+   }
+]
+
+
+
+Open URL from COntainer app
+
+
+Important
+------------
+
+Go to Container app -->App--> containers --> 
+
+Image source = Select ACR
+Authentication = Managed Identity
+Identity --> System assigned identity(Environment) 
+select Registry = Reyaz.azurecr.io
+image = html-app
+tag = select dropdown =--> 755cc9184468a4c7814ac2e76d525d6b81a3f024	
+
+save as a new version
+
+Run the GitHub actions -> re-run job
+
+Go to container App and access the URL
+
+And modify GitHub index.html and see if it deploys automatically
+
+
+Note: delete GitHub workflow directory for next time demo
+
+
+
+

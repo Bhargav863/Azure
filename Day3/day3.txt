@@ -1,0 +1,272 @@
+Create a Image from VM
+======================================================
+
+Note: simply stop the VM and take capture
+   
+Go to VM --> Capture --> Image --> Share image to Azure compute gallery : yes
+Automatically delete this virtual machine after creating the image : No check
+Share image to Azure compute gallery: yes
+Automatically delete this virtual machine after creating the image : dont check
+Target Azure compute gallery: create new --> reyagallery
+Operating system state: Generalized
+Target VM image definition: create new --> VM image definition name --> reyaimgdef [rest keep defaults]
+Version number: 1.0.0
+rest keep defaults
+Shallow replication: dont check
+Replication: Copying your VM image to multiple regions so VMs can be created faster and closer to users.
+Default storage sku: standard HDD LRS [Locally Redundant Storage]
+Default replica count: 1
+
+1 replica count will be created in US East
+Create
+
+Options:
+Standard HDD (cheapest, slowest)
+Standard SSD (balanced)
+Premium SSD (fastest, expensive)
+
+
+Now see the deployment status, it is stopping the VM and generalizing the VM
+
+VM is Stopped and then Image Taken : GO to Images and you can create a VM from this image
+
+Original VM cannot be started anymore because VM is generalized.    
+
+Search for Images or compute gallery--> Image definitions--> Select definition -->select image --> Create VM --> while creating, see images section it has selected our own image
+
+Start the Original VM, cannot start
+
+This above process, cannot share and replicate image to others
+
+
+Generalized: Template Ready [original VM will be stopped and cannot be used anymore]
+Specialized: Exact Copy [Original VM will be running as usual]
+
+Generalized VM = Template Ready
+------------------------------
+Removes machine-specific identity
+Prepares for cloning
+Enables conflict-free multiple deployments
+Required for creating scalable templates
+Cannot start VM after creating image
+Note: when you create a vm from this kind of image, we can set admin user, hostname and other configuration
+
+Specialized VM = Exact Copy
+--------------------------
+Preserves all current state
+Ready to run immediately
+Suitable for backups/migration
+Risk of conflicts if deployed multiple times
+Can start the VM after creating image
+Note: when you create a vm from this kind of image, we CANNOT set admin user, hostname and other configuration
+
+Choose Generalized when you want to create a template for multiple VMs. Choose Specialized when you want an exact copy of a specific VM.
+
+TASK: Create a image with Specialized
+--------------------------------------
+
+Select VM --> Capture --> Image
+
+Share image to Azure compute gallery : yes
+Automatically delete this virtual machine after creating the image : dont check
+Target Azure compute gallery : reyagallery
+Operating system state: Specialized []
+Target VM image definition: create new or use exiting if any --> testimgdf1 --> sku --> serverprivate
+Version number: 1.0.1
+Exclude from latest : dont check
+End of life date: like image deprecation
+Shallow replication: dont check
+Default storage sku: Standard HDD LRS
+Default replica count : 1
+
+Can start the VM
+
+
+==================================
+How to create a  Image -- Another way
+==================================
+
+VM → Disks
+Disk → Create Snapshot
+Snapshot → Create Disk
+Disk → Create VM
+
+Keep one VM running
+
+In your VM page → left-menu Settings → Disks
+Under OS disk, click the linked disk name (for example myvm_OsDisk_1_xxxxx)
+
+Create a snapshot
+--------------
+Name: myvm-snapshot
+Resource group: same as VM (optional)
+Storage type: Standard HDD (LRS) is fine for backups
+Snapshot type: Full
+Create
+This will capture the disk contents at that moment — even if the VM is still running.
+
+Create a managed disk from the snapshot
+-----------------------------------
+go to Snapshots in the portal (search “Snapshots” in top bar).
+
+Select your snapshot → click Create disk on the top menu.
+
+Disk name: myvm-clone-disk
+Resource group: same or new
+Performance type: same as original (Standard or Premium)
+Click Review + Create → Create
+
+Now you have a new managed OS disk identical to the original VM’s disk.
+
+Create a new VM from this disk
+-----------------------------
+Go to Disks → select your new disk (myvm-clone-disk).
+On top, click Create VM.
+In the wizard:
+VM name: myvm-clone
+Region: same region as disk
+Authentication: SSH key or password
+Networking: choose same or new VNet/Subnet
+Click Review + Create → Create
+
+Azure creates a new VM booted from that disk.
+It’s identical to the source VM (same OS state, packages, and data).
+
+
+Create 2 public VM with userdata and Load Balancer
+------------------------------------------------
+
+Delete all resource groups
+
+Create a Resource Group
+Create a VNET with 1 Public subnet
+Create a NSG
+Create a Public VM1 with custom-data: see script in another notepad
+check with IP address, enable HTTP, SSH in NSG first
+Create a Public VM2 with custom-data : see script in another notepad
+
+Create a Application Gateway Load Balancer
+
+For this, first we create a separate subnet for load balancer with NSG selected, mandatory , Enable private subnet (no default outbound access) = NO
+
+To continue, first add a new rule in NSG
+
+Add Another rule in NSG []
+The Azure Application Gateway v2 (Standard_v2 or WAF_v2 SKU) needs to communicate with its backend instances using dynamic ports (range: 65200–65535) for health probes and backend pool traffic.
+
+If your NSG (Network Security Group) is blocking these ports, the gateway can’t talk to your backend VMs or App Services → it fails provisioning or health checks.
+
+These ports (65200–65535) are ephemeral ports used by Azure infrastructure.
+
+The Application Gateway control plane uses them for: Probing backend health and Sending/receiving data to backend VMs
+                    Source: Any
+                    Source Port Range: *
+            Destination: Any
+                    Service: Custom
+                Destination Port Range: 65200-65535  [These ports are used mylb for health checks]
+            Protocol: Any
+                    Action: Allow
+                    Name: AllowGatewayManagerInbound
+                    Priority: 120                    
+
+
+Create a Application Gateway Load Balancer
+
+Application gateway name: myalb
+Tier: Basic
+IP address type: IPv4 only
+HTTP2 : Enabled
+FIPS : Disabled
+Virtual network: VNET
+Subnet: separate lb-subnet[Uncheck] which has NSG allowed range 65200-65535,
+
+NEXT : FrontEnd
+
+Frontend IP address type: Public
+Public IPv4 address: Create new --> lb-publicip
+
+Next: Backends
+
+Add a backend pool
+Name: appbackend
+Add backend pool without targets: NO
+Backend targets:
+Target Type: Virtual Machine --> select 1
+Target Type: Virtual Machi ne --> select 2
+
+COnfiguration
+
+Routing rules --> Add a routing rule
+Rule name --> Myrule
+Priority --> 1
+Listener name --> mylistener
+Frontend IP: Public-IPv4
+Protocol: HTTP
+Port: 80
+Listener Type: Basic
+
+Backend Target
+--------------
+Target type:     Backend pool
+Backend target: select
+Backend settings: Add new --> Backend settings name --> Mybackendsettings --> Keep Defaults
+
+Create
+
+Search for Load Balancer --> and Open IP    
+
+Search for Public IP --> Configuration --> DNS Name Label : myapp.centralindia.cloudapp.azure.com
+
+
+
+continue below in same session , need existing vnet, subnet, nsg
+
+Create a Virtual Machine Scale Set (VMSS)
+----------------------- --------------------------------
+
+Create VMSS
+Virtual machine scale set name: reyazvmss
+Region: Central India
+Availability zone: Zone 1
+Orchestration mode: Uniform
+Security type: Trusted
+Scaling mode: Autoscaling
+Scaling Configuration: leave defaults, but click on configure and see details
+Image: Ubuntu
+VM architecture: X64
+Size: B1s
+Authentication type: SSH Pubic key
+SSH public key source: Generate or use existing if any
+Key pair name: reyaz-key
+
+Next SPOT : SKIP
+
+OS disk type : Standard
+Rest keep defaults
+
+NEXT: Networking
+
+Virtual network: VNET
+Subnet: reyaz-subnet
+Network interface: Keep default
+Load balancing options: Application Gateway
+Select an application gateway: Create an application gateway :
+   Application gateway name: myalb
+   IP type : Public
+   Rule name : MyRule
+   Port : 80
+   Protocol: HTTP
+or
+select the backendpool
+
+MANGEMENT: SKIP
+
+Enable application health monitoring : Enable
+Configure : Protocol: http, port: 80, Request path: /
+Resiliency : keep defaults
+
+ADVANCED : add custom data script
+
+Create
+
+--> Search for VMSS --> GO inside --> Instances --> see options

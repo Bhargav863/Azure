@@ -1,0 +1,49 @@
+Setting up APP Service with FrontDoor
+=====================================
+
+Create --> Wordpress on App Service --> 
+Subscription
+Resource group
+
+Region: Central India
+Name : reyazwp
+Hosting plan : ChangePlan -> Basic
+	
+Admin username : reyauser
+Admin password: Root123456
+
+NEXT
+
+uncheck all addins
+
+
+Keep all defaults and create
+
+Open app service DNS name and Wait for 10 to 15 mins
+=================================
+
+Search for Front Door
+
+Azure Front Door
+
+Azure Front Door is a secure cloud CDN which provides static and dynamic content acceleration, global load balancing and protection of your apps, APIs and websites with intelligent threat protection.
+
+Azure Front Door (AFD) provides dynamic site acceleration that reduces response times while also allowing content delivery by caching at nearest edge servers for faster media downloads. 
+
+
+Create --> Azure Front Door and Quick create
+
+Name : wpafd  [wordpress azure front door]
+Tier: Standard
+Endpoint name: wpafd
+Origin type: App Service
+Origin host name : select
+Caching: Enable
+Query string caching behavior: ignore
+Compression: Enable
+WAF policy: NO
+
+Create --- IT will take 20 mins to create and to make available
+
+
+

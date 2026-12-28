@@ -1,0 +1,100 @@
+Container apps
+============
+
+Azure Container Apps is a fully managed, serverless platform in Azure to run containerized applications without managing servers, VMs, or Kubernetes.
+
+“Deploy containers → Azure runs, scales, and manages everything for you.”
+
+
+Traditional container hosting needs:
+-----------------------------------
+
+VMs
+
+Kubernetes cluster
+
+Networking, scaling, security
+
+Container Apps removes all of that.
+
+In Simple Words
+---------------
+
+You bring a Docker container image
+
+Azure runs it for you
+
+It auto-scales (even to zero)
+
+You pay only when it runs
+
+No VM management. No Kubernetes headaches.
+
+📌 When to Use Container Apps
+-----------------------------
+✔ You have Docker images
+✔ You want auto-scaling
+✔ You don’t want to manage Kubernetes
+✔ You want low cost + high flexibility
+
+
+LAB
+===
+
+
+Search container app
+===================
+Create
+
+Project details
+Subscription: Azure subscription 1
+Resource group : reya-rg
+Container app name : reyacontapp
+Optimize for Azure Functions : NO
+Deployment source : Container Image
+
+
+Container Apps Environment
+---------------------------
+Show environments in all regions : NO
+Region : centralindia
+Container Apps Environment : New
+Log Analytics workspace (New) : workspacenetworkwatcherrgaa26
+
+
+Container : 
+-----------
+Use quickstart image : NO
+Name : reyacont
+Image source : Docker hub or other registries
+Image type: public
+Image and tag: trainerreyaz/ib-image:latest
+
+
+Registry authentication
+----------------------
+Keep all defaults
+
+Number of CPU cores : 0.5
+Memory size (Gi): 1
+
+Ingress settings
+----------------
+Ingress : Check
+Ingress traffic : Accepting traffic from anywhere
+Ingress type : HTTP
+Transport : Auto
+Insecure connection  : Allowed
+Target Port : 80
+Session affinity : NO [stickyness]
+
+Go to resource --> App --> Scale --> Min replicas = 2, Max Replicas = 10, save new version
+
+Application ---> Revisions and Replicas --> Replicas
+
+Application ---> Containers --> Health Probes 
+
+
+overview --> Security --> Identity --> System assigned -> status = ON --> Save
+
+

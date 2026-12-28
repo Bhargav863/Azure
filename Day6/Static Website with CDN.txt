@@ -1,0 +1,134 @@
+Static Website with CDN
+=======================
+
+
+Azure Blob Storage: Host static files (HTML, CSS, JS, images)
+Static Website: Enable website functionality on blob storage
+Azure CDN: Global content delivery for better performance
+Custom Domain: Point your domain to the CDN endpoint
+
+
+Create a storage account
+------------------------
+Go to Azure Portal → search Storage accounts
+
+Click Create
+
+Fill the fields:
+---------------
+Subscription – choose yours
+
+Resource Group – create or choose
+
+Storage account name – must be unique
+
+Region – choose near you
+
+Preferred storage type: Azure blob Storage
+
+Performance – Standard
+
+Primary workload: Others
+
+Redundancy – LRS
+
+Click Review + Create → Create
+
+Enable Static Website Feature
+----------------------------
+Go to your Storage Account:
+
+Navigate to the deployed storage account
+
+In the left menu, under Data management, click "Static website"
+
+Configure Static Website:
+-------------------------
+
+Status: Enabled
+
+Index document name: index.html
+
+Error document path: 404.html
+
+Click "Save"
+
+Note the URLs:
+
+Primary endpoint: https://staticwebsite123.z6.web.core.windows.net/
+
+This is your website URL! Save it for later.
+
+
+Enable storage account for public access
+-------------------------------------
+Go to your Storage Account:
+settings --> Configuration ---> Allow Blob anonymous access --> enabled --> save
+
+
+Upload Website Files
+-------------------
+
+Go to Containers
+
+Open container $web
+
+Click Upload
+
+Upload these files:
+
+index.html
+
+
+Test your site by opening:
+---------------------------
+https://staticwebsite123.z6.web.core.windows.net
+
+
+Set Up Azure Front Door and CDN
+------------------------------
+
+What is Azure Front Door?
+--------------------------
+Azure Front Door is a global entry point for your web application.
+
+💡 Think of it like:
+
+A smart traffic manager + security guard + load balancer at the front of your app.
+
+🔑 Key Features:
+----------------
+🌍 Global Load Balancing (routes users to nearest server)
+⚡ Dynamic content acceleration
+🔐 Built-in Web Application Firewall (WAF)
+🔄 Failover support (if one server goes down)
+🧠 Intelligent routing (based on latency)
+
+📦 Example:
+
+User from India → automatically routed to closest backend (e.g., Mumbai or Singapore server)
+
+
+
+Go to storage Account --> Security + Networking --> Front Door and CDN
+
+New Endpoint
+Service type: Azure front door
+Create new/use existing profile : create new
+Profile name : website
+Endpoint name: website
+Endpoint host name : auto-generated
+Origin host name : select website endpoint
+Pricing tier : Azure front door standard
+Caching: Enable Caching
+Query string caching behavior : ignore Query string
+Compression : Enable
+WAF : NO
+
+TO do this:  you may need to upgrade your account to a paid subscription that supports Azure Front Door services.
+
+
+
+
+
+

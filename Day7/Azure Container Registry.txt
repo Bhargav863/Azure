@@ -1,0 +1,150 @@
+Azure Container Registry
+------------------------
+Azure Container Registry (ACR) is a managed, private Docker container registry service from Microsoft Azure. It’s used to store, manage, and secure container images (Docker/OCI) for your applications.
+
+
+search for container registries
+
+Basics
+-------
+
+Subscription : Azure subscription 1
+Resource Group : micro-rg
+Registry name : reyaz
+Location : Central India
+Domain name label scope : Unsecure
+Availability zones: Disabled
+Pricing plan : Basic
+Role assignment permissions mode : RBAC Registry Permissions
+
+Networking
+-----------
+Public network access : Yes
+Encryption : Customer-Managed Key : Disabled
+Identity : None
+Key Vault : None
+Encryption key : None
+Version  : None
+
+Create
+
+===================================================================================
+
+Create a Public VM, Public Subnet, NSG with SSH - ubuntu
+
+Install Azure CLI
+
+vi azure.sh
+
+sudo apt update
+sudo apt install -y ca-certificates curl apt-transport-https lsb-release gnupg
+sudo mkdir -p /etc/apt/keyrings
+curl -sLS https://packages.microsoft.com/keys/microsoft.asc | \
+  gpg --dearmor | sudo tee /etc/apt/keyrings/microsoft.gpg > /dev/null
+sudo chmod go+r /etc/apt/keyrings/microsoft.gpg
+AZ_REPO=$(lsb_release -cs)
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/microsoft.gpg] \
+https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | \
+sudo tee /etc/apt/sources.list.d/azure-cli.list
+sudo apt update
+sudo apt install -y azure-cli
+az version
+
+
+sh azure.sh
+
+
+
+
+--------------------------------
+
+
+Install docker
+--------------
+
+vi docker.sh
+
+#!/bin/bash
+
+set -e
+
+echo "🔄 Updating system..."
+sudo apt update
+
+echo "🧹 Removing old Docker versions (if any)..."
+sudo apt remove -y docker docker-engine docker.io containerd runc || true
+
+echo "📦 Installing prerequisites..."
+sudo apt install -y ca-certificates curl gnupg lsb-release
+
+echo "🔑 Adding Docker GPG key..."
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | \
+  sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+sudo chmod a+r /etc/apt/keyrings/docker.gpg
+
+echo "➕ Adding Docker repository..."
+echo \
+"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
+https://download.docker.com/linux/ubuntu \
+$(lsb_release -cs) stable" | \
+sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+echo "📥 Installing Docker Engine..."
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+echo "🚀 Enabling Docker service..."
+sudo systemctl enable docker
+sudo systemctl start docker
+
+echo "👤 Adding user to docker group..."
+sudo usermod -aG docker $USER
+
+echo "✅ Docker installation complete!"
+echo "ℹ️  Log out and log back in to use Docker without sudo."
+
+
+sh docker.sh
+
+
+vi Dockerfile
+
+FROM ubuntu
+RUN apt-get update -y
+RUN apt-get install apache2 -y
+COPY index.html /var/www/html/
+CMD ["/usr/sbin/apachectl", "-D", "FOREGROUND"]
+
+vi index.html
+
+put sample code
+
+
+docker build -t reyaz.azurecr.io/ib-image:v1 .
+
+docker push reyaz.azurecr.io/ib-image:v1
+
+
+
+az login --use-device-code
+open browser and give code
+select 1
+
+az account show
+
+az acr login --name reyaz.azurecr.io
+
+docker push reyaz.azurecr.io/ib-image:v1
+
+See the image in ACR
+
+Go to Respository --> Settings --> Access Key --> Enable Admin user
+
+
+
+
+
+
+
+

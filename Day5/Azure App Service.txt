@@ -1,0 +1,101 @@
+Azure App Service
+------------------
+
+Azure App Service is a fully managed platform for building, deploying, and scaling web apps, mobile backends, and RESTful APIs.
+Like BeanStalk in AWS.
+
+
+For this below Project, we take Python application which is in github 
+https://github.com/ReyazShaik/azure-app-service-python
+
+Search for App Service 
+
+Create --> WebApp
+
+Instance Details
+-----------------
+Name: testapp
+Publish: Code
+Runtime stack: Python 3.14
+Operating System: Linux
+Region: Canada Central [Dont select Central India, it always has issues with app service]
+Linux Plan (Canada Central) : Autocreate
+Pricing plan: Premium V4 - 4GB [Dont Select B1S , deployment will fail] 
+Zone redundancy : Disabled
+
+Database : NO
+
+Continuous deployment : Disable
+
+Basic Authentication: Disable
+
+Networking: Keep Defaults
+
+
+Rest keep defaults --> Create
+
+Note: If any error realted to Quotas, Go to Subscription --> Usage and Quota ---> Select Region and Service --> Search for P0V4 and increase the limit to 31
+
+After creation --> go to Overview --> default domain --> paste in browser , it will take long time to come up
+
+Go to Deployment --> Deployment Center --> Source --> GitHub (Building with GitHub Action) --> 
+Organization: GitHub account name
+Repository: azure-app-service
+Branch: main
+Workflow option: Add
+
+GitHub account: Authorize
+Organization : ReyazShaik
+Repository : azure-app-service-python
+Branch: main
+
+Authentication type: user-assigned identity
+rest keep defaults
+
+save
+
+Go to Logs --> it will take atleast 10 mins to deploy
+
+In GitHub --> GitHub actions --> workflow created 
+
+Access app service DNS
+
+
+Steps if you get errors
+========================
+Note: If you get Azure authentication error 
+
+Go to App Service --> Settings --> Configurations --> General Settings --> SCM Basic Auth Publishing Credentials --> Enable
+
+Disconnect to the github and create again [Deployment Center --> Settings --> Disconnect and Connect again with Basic Authentication ]
+
+
+If you are doing second time
+--------------------------
+
+Note: Disconnect the deployment in azure app service to GitHub 
+      go to app service --> deployment center --> settings -> github disconnect --> delete workflow
+
+Note: Delete the .github/worflows directory in GitHub [it will be deleted automatically if you do above step]
+
+
+
+Deployment Slots : we can create slots as prod, dev, test and swap the URL like beanstalk swap
+================
+
+
+Students: Fork the repo and delete .github/workflows , it will create a new .github/workflows for you
+
+Now: Do a small change in repo like readme .. it will run the GitHub actions workflow, and go to deployment center --> logs
+
+Cleanup
+-------
+Note: Disconnect the deployment in azure app service to GitHub 
+      go to app service --> deployment center --> settings -> githuv disconnect --> delete workflow
+
+After that, Delete the app Server
+
+============
+Create a Wordpress on App Service [just follow the steps, use Premium 4GB plan]
+
+It will take atleast 10 mins to open the website with the DNS name

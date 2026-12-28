@@ -1,0 +1,548 @@
+Create your Azure free account
+------------------------------
+
+An Azure free account gives you access to explore capabilities and develop proofs of concept. Your account also includes:
+USD200 credit to use in your first 30 days
+Free monthly amounts of 20+ popular services for 12 months
+Free monthly amounts of 65+ always-free services
+Spending protection—your credit card won't be automatically charged until you move to pay-as-you-go pricing
+
+
+Available only to new Azure customers
+
+Free monthly amounts of 20+ popular services for 12 months (new Azure customers only)
+
+Free monthly amounts of 65+ always-free services including Azure AI Document Intelligence, Azure AI Search, and Azure Machine Learning
+
+Access to full catalog of services up to free amounts and $200 credit
+
+Spending protection—credit card won’t be charged*
+
+No upfront commitment—cancel anytime
+
+Move to pay-as-you-go pricing to continue beyond 30 days or after credit is used up
+
+
+
+
+Create an Azure account with pay-as-you-go pricing
+-------------------------------------------------
+
+An Azure account gives you access to a full catalog of cloud services with no cap on service usage and pay-as-you-go pricing that adjusts to your needs. Your account also includes:​
+Free monthly amounts of 20+ popular services for 12 months
+Free monthly amounts of 65+ always-free services​
+Technical support options for tailored assistance
+No upfront commitment—cancel anytime
+
+Azure Regions: Over 60 + globally and 180+ AZ's
+
+East US is default like Nvirgina in AWS
+
+Central India -- Pune - 3 AZ
+South India -- Chennai - NO AZ - Single datacenter
+West India -- Mumbai - No AZ - Single datacenter
+
+Azure focus more on regions not AZ
+
+
+
+1 month free and active --> after one month subscription disable , need to go to pay as you go
+
+three dashes left side --> all services
+
+on top cloudshell
+notification
+
+console tour
+
+Note : Previously Azure was called Windows Azure, it has classic word in portal for resources like VM Classic etc
+
+--------------------------------------------------------------------------------------
+Tenant ---> Management Grooup ---> Subscription ---> Resource Group ---> Azure Resource Manager ---> Resources
+(Company) --->                 PROD  --------> Project1 -------> ARM -------------> Resources(users, VM, DBs, etc)
+
+
+Tenant has users, groups , devices etc like Active Directory. And these users has access to resources under subscription
+
+Subscription has Resource group and it contains resources and services
+
+---------------------------------------------------------------------------------------
+
+Azure Tenant / Directory = Organization’s Identity Boundary
+========================================================
+
+When you create an Azure account (for example, with your company email), Microsoft automatically creates a tenant under Microsoft Entra ID.
+
+Azure Entra ID = Previously called Azure AD = In AWS like IAM
+
+This tenant represents your organization — it contains your users, groups, applications, devices and security settings.
+
+A tenant is backed by Microsoft Entra ID (Azure AD) — it stores identities like users, groups, devices, and applications.
+
+Comes with a default domain like yourcompany.onmicrosoft.com, but you can add your own custom domain (e.g., yourcompany.com).
+
+You can have multiple subscriptions under the same tenant.
+
+Azure access is through RBAC - Role Based Access Control. To give permissions we assign roles to users (in IAM it is policies)
+We can also create custom roles
+
+Note: We can also create tenant, but Microsoft creates it by default.
+
+Management Group:
+================
+
+Management groups to group subscriptions
+A Management Group is used to organize multiple subscriptions in Azure.
+
+Tenant (Entra ID)
+└── Root Management Group
+    ├── Prod-Group
+    │   ├── Subscription-A (Prod)
+    │   └── Subscription-B (Prod)
+    └── Dev-Group
+        ├── Subscription-C (Dev)
+        └── Subscription-D (Test)
+
+Azure Subscription
+=================
+
+An Azure Subscription defines how your resources are grouped, who can access them, and how you’re billed.
+It’s the bridge between your Azure Tenant (identity) and the Azure resources (infrastructure).
+
+
+In Azure, a Subscription is a logical container that holds your resources — such as virtual machines, storage accounts, databases, and networking components — and is linked to a billing account.
+
+Azure Resource Group
+=====================
+
+In Azure, a Resource Group (RG) is a logical container that holds related resources for an application, workload, or project.
+
+Think of it like a folder in which you place all the Azure resources that share the same lifecycle, permissions, and management boundary.
+
+Grouping all resources in one place. RG for better management
+
+🔹 Key Points about Resource Groups
+--------------------------------------
+
+Logical Container
+----------------
+
+Stores Azure resources like VMs, storage accounts, databases, VNets, etc.
+
+Helps organize and manage resources easily.
+
+Lifecycle Management
+-------------------
+
+If you delete the resource group → all resources inside it are also deleted.
+
+Useful for cleaning up test environments quickly.
+
+Access Control (RBAC)
+--------------------
+
+You can apply Role-Based Access Control (RBAC) at the resource group level.
+
+Example: Give developers Contributor access only to a specific resource group.
+
+Region
+------
+
+A resource group has a “location” (region), but the resources inside it can be in different regions.
+
+The RG location is mainly used to store metadata.
+
+Tagging & Billing
+-----------------
+
+You can apply tags at the resource group level for cost management and organization.
+
+📌 Example
+-----------
+
+If you’re deploying a web application, you might create a Resource Group called WebApp-RG, and inside it place:
+
+VM (App server)
+
+Storage account
+
+SQL Database
+
+Virtual Network
+
+Application Gateway
+
+Example:
+========
+
+Tenant (Microsoft Entra ID)
+│
+├── Subscription 1 (Production)
+│   ├── RG1 (WebApp + DB)
+│   └── RG2 (Networking)
+│
+└── Subscription 2 (Development)
+    ├── RG3 (Test VMs)
+    └── RG4 (Dev Tools)
+
+
+
+🌐 Azure Resource Manager (ARM)
+================================
+
+Azure Resource Manager (ARM) is the deployment and management service for Azure.
+
+It provides a management layer to create, update, and delete Azure resources.
+
+Everything you do in Azure (via Portal, CLI, PowerShell, REST API, SDKs) goes through ARM.
+
+Any request (from Portal, CLI, PowerShell, REST API, SDKs) → goes through ARM → ARM communicates with underlying Azure Resource Providers → creates/updates/deletes resources.
+
+Clients (How you interact with Azure)
+-------------------------------------
+
+Azure Portal (GUI) , Azure CLI , Azure PowerShell , REST APIs / SDKs
+|
+
+Azure Resource Manager (ARM)
+--------------------------
+
+Central management layer.
+
+Handles requests, validates them, checks RBAC permissions, processes policies, and forwards to resource providers.
+
+|
+
+Resource Providers (RPs)
+--------------------------
+
+Each Azure service has a resource provider.
+
+Example:
+
+Compute → Microsoft.Compute
+
+Storage → Microsoft.Storage
+
+Networking → Microsoft.Network
+
+They actually create and manage resources.
+
+Resources
+----------
+
+The actual services (VMs, Storage Accounts, VNets, Databases, etc.) provisioned in your subscription.
+
++-------------------+     +---------------------------+
+|   Azure Portal    |     |   Azure CLI / PowerShell  |
++-------------------+     +---------------------------+
+           \                      /
+            \                    /
+             \                  /
+              +----------------------------------+
+              |     Azure Resource Manager (ARM) |
+              |   - RBAC (Access Control)        |
+              |   - Policies / Tags              |
+              |   - Validations & Dependencies   |
+              +----------------------------------+
+                        |
+                        v
+        +------------------------------------+
+        |        Resource Providers (RPs)    |
+        |  - Microsoft.Compute (VMs)         |
+        |  - Microsoft.Storage (Blobs, etc.) |
+        |  - Microsoft.Network (VNet, NICs)  |
+        +------------------------------------+
+                        |
+                        v
+              +-----------------------+
+              |    Azure Resources    |
+              | (VMs, Storage, VNet) |
+              +-----------------------+
+
+✅ Summary :
+-------------------------
+ARM = Brain of Azure resource management.
+
+You don’t directly talk to resources, you always go through ARM.
+
+RBAC, Tags, Policies, Templates all applied at ARM level.
+
+Resource Providers are the actual workers behind the scenes.
+
+Tenant
+|
+-- Management Groups (Top-level)
+    │
+    ├── Subscriptions (Billing & Security boundaries)
+    │       │
+    │       ├── Resource Groups (Logical containers)
+    │       │       │
+    │       │       └── Resources (Actual services)
+    │       │
+    │       └── Resource Groups
+    │
+    └── Subscriptions
+
+
+Practical's
+===========
+
+Tour on Azure Portal
+
+Authentication : Users and Groups
+Authorization: Roles [RBAC]
+
+Azure Entra ID: previously called Active Directory
+--------------
+
+Azure Entra ID is Microsoft’s cloud-based identity and access management (IAM) service.
+It manages users, groups, and access to applications — not Azure resources directly.
+
+Azure RBAC controls what you can do inside Azure resources (VMs, storage, etc.),
+Entra ID roles control identity-level permissions (users, apps, groups, directory settings, etc.).
+
+Common Entra ID Roles
+---------------------
+Global Administrator: Purpose: Full access to all Azure Entra ID features
+User Administrator: Purpose: Manage users and groups, reset passwords
+Groups Administrator: Purpose: Manage groups and their settings
+Application Administrator: Purpose: Can manage all aspects of app registrations and enterprise apps.
+Billing Administrator: Purpose: Manage billing and purchases
+Security Administrator: Purpose; Manages security-related features like MFA, Conditional Access, Identity Protection.
+
+
+Common Azure RBAC Roles
+--------------------
+Owner: Purpose: Full access including access management
+Contributor : Purpose: Full access to manage resources but can't grant access
+Global Reader : Purpose: View resources but cannot make changes
+User Access Administrator: Purpose: Manage user access to Azure resources
+
+ Common Resource-Specific Roles
+ ------------------------------
+     Virtual Machine Contributor: Purpose: Create and manage virtual machines
+        Storage Account Contributor: Manage storage accounts and their configuration.
+        Network Contributor: Manage network components — VNets, subnets, NICs, etc.
+        Resource Group Contributor: Manage resources within a specific resource group
+        Monitoring Contributor: Manage monitoring settings (alerts, metrics, diagnostic settings).
+ 
+
+If your goal is to create or manage virtual machines, you assign Azure RBAC roles (like Virtual Machine Contributor).
+If your goal is to manage users or app registrations, you assign Entra ID roles (like User Administrator or Global Administrator).
+
+You can also create custom roles if built-in ones don’t meet your needs , written in JSON
+
+Go to Subscription --> Access Control (IAM) --> Add --> Add Custom role --> JSON
+
+example:
+-------
+{
+  "Name": "VM Start Stop Operator",
+  "Id": null,
+  "IsCustom": true,
+  "Description": "Can start and stop (deallocate) virtual machines only.",
+  "Actions": [
+    "Microsoft.Compute/virtualMachines/start/action",
+    "Microsoft.Compute/virtualMachines/deallocate/action",
+    "Microsoft.Compute/virtualMachines/read",
+    "Microsoft.Resources/subscriptions/resourceGroups/read"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/<YOUR_SUBSCRIPTION_ID>"
+  ]
+}
+
+
+
+Actions: These define what operations the role can perform. These are Management Operations
+NotActions: These define exceptions — operations you explicitly block, even if a wildcard allows them in Actions.
+
+DataActions: Data-level operations — actions inside the resource (actual data). Resource Level Operations
+
+
+Search Entra ID and show default directory which is created by default. All users are created under this directory
+ --> Create user
+ --> Create Group
+ --> Delete User and Restore
+
+Search Subscriptions and go through it
+
+
+LAB
+===
+
+Left Side plane is also called Blade
+
+Search for EntraID -->  Show tenant
+
+Tenant ID
+9d35ce4d-bf3a-4ae5-b6d3-6c1faf8c3d53
+
+Can create and manage multiple tenants
+
+Show management group, can create multiple management group. Each management group will have subscriptions
+
+
+Create a user
+------------
+
+2 Types of Users: Internal Users(employees, Developers, devops etc) and External Users(guests, vendors, Clients)    
+Each user has an identity in EntraID and can be assigned roles and permissions based on job function.
+
+Groups: Groups helps to organize users into manageable units. Instead assigning permissions to individual, we can assign to a group.
+
+Go to EntraID --> Manage --> Users --> + New User --> Create a New User
+
+User principal name: testuser
+Mail NickName: autoselect [Derive from user principal name meaning, inheriting from top], uncheck if you want to give your own
+Display Name: test
+Password: autogenerate
+Account Enable: check
+
+test@reyazazure3gmail.onmicrosoft.com
+
+Properties
+-----------
+Keep all empty, if require provide info
+user type: Member [select guest if requried]
+
+
+Assignments
+------------
+
+When creating a user in Azure Portal, assignments refer to granting the user access to Azure resources and services. There are several types of assignments:
+
+
+
+What is Administrative Unit
+--------------------------
+Multi-department management
+Each department manages its own group.
+✔ Keep access restricted
+Department coordinators see only their own members.
+
+Add roles
+----------
+DOnt add for now
+
+Create
+
+
+==========================================================
+
+2 Types of ROLES
+---------------
+Azure Entra ID Roles
+RBAC - Role Based Access Control
+
+Azure Entra ID Roles:
+--------------------------
+
+Manage Azure Entra ID objects: users, groups, applications, devices
+
+Found in: Entra ID → Roles and administrators
+
+Examples: Global Administrator, User Administrator, Helpdesk Administrator
+Common Built-in Roles:
+-------------------
+Global Administrator - Full access to all Azure AD features
+User Administrator - Can manage users and groups
+Billing Administrator - Manages subscriptions and billing
+Application Administrator - Manages enterprise applications
+Helpdesk Administrator - Reset passwords for non-admins
+Assignment Options:
+------------------
+No administrative role (Default - regular user)
+Global administrator (Complete control)
+Limited administrator (Select specific roles)
+
+
+Azure RBAC Roles
+----------------
+Manage Azure resources: VMs, storage, networks, subscriptions
+
+Found in: Azure Portal → Subscriptions/Resource Groups → Access control (IAM)
+
+Examples: Virtual Machine Contributor, Storage Account Contributor, Owner
+
+Key RBAC Roles:
+--------------
+Owner - Full access including permissions management
+Contributor - Full access except permissions
+Reader - View only access
+User Access Administrator - Manage user access to Azure resources
+Specific Service Roles (e.g., Virtual Machine Contributor, Storage Blob Data Reader)
+
+Microsoft Entra ID supports two types of roles definitions:
+
+Built-in roles
+Custom roles
+
+https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles
+
+
+Login with testuser
+------------------
+portal.azure.com --> Username: testuser@reyazazure3gmail.onmicrosoft.com , password:
+Azure will ask to setup MFA --> install Microsoft authenticator and scan the QR code and login
+
+By default, this user dosent have any permissions as we didn't added any role to the user
+
+But, Azure Entra ID (formerly Azure AD) has built-in default user permissions that all users get automatically, including:
+View basic directory information (like other users, groups)
+Create security groups and Microsoft 365 groups (by default)
+Join groups (when allowed)
+Manage their own profile and devices
+
+This user without having any roles can create groups
+----------------------------------------------------
+
+portal.azure.com --> Go to Entra ID -> groups and create a group
+
+The ability to create groups is controlled by tenant-wide settings, not just role assignments
+
+Navigate to Entra ID → Groups → General settings
+Look for "Users can create security groups" and "Users can create Microsoft 365 groups"
+These are often enabled by default in most tenants
+ 
+
+Now give permissions, go to users --> testuser --> assigned roles -->Add assignments --> user administrator [can manage users and groups].
+Now, testuser can access anything on Users and Groups
+
+
+
+Delete the User and Restore it
+------------------------------
+
+Go to Users --> testuser --> delete
+
+Restore
+-------
+Users --> On Blade --> delete users --> select user and restore
+
+
+Bulk user Create:
+-----------------
+
+Users --> Bulk Operations --> Bulk Create --> DOwnload XL Sheet and fill details and upload
+
+MFA Assignment
+-------------
+User --> Per user MFA --> Select a user --> Enable
+
+Login to portal.azure.com and login with the user and use phone SMS
+
+TASK :
+-----------
+
+Assign role to a user to access entra id
+
+Create a user with empty permissions first if you dont have any users
+
+Go to user --> Assigned role --> Add assignment --> Search for :  User Administrator
+
+Login to portal.azure.com and login with user and access entra id [you can access], but try accessing other services like VM etc

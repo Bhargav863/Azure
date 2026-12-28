@@ -1,0 +1,215 @@
+Azure Monitoring
+===============
+
+Azure Monitoring (Azure Monitor) is the service that collects metrics, logs, and traces from Azure resources so you can visualize health, detect issues, and automate responses.
+
+
+Create a VM
+-------------
+
+
+
+Go to VM --> Monitoring ---> Insights 
+
+Alerts --> Create a custom rule --> 
+Signal name --> Percentage CPU
+Threshold type : Static
+Aggregation type : Minimum
+Value is : less than
+Threshold : 10
+
+Check every : 1 mins
+Lookback period: 5 mins
+
+Select actions : use quick actions(preview)
+
+Severity: 1. Error
+Alert Rule Name: CPURule
+Create
+
+
+Rest all defaults
+
+
+Search for Azure Monitor
+------------------------
+
+See all options one by one
+
+Dashboards with Grafana --> New --> New Dashboard --> Add visualization 
+Select Datasource --> Azure Monitor
+In the same console, come below and you see Resource
+Resource --> Select a resource --> Expand Azure Subscription --> select VM --> Apply
+Metric --> Percentage CPU
+Aggregation --> Avg
+
+Right side --> Visualization -> select themes
+
+
+
+Workbooks
+--------
+In Azure, a Workbook is a powerful, interactive reporting and visualization tool used for monitoring, analyzing, and presenting data from your Azure resources.
+
+Think of it as a dynamic dashboard + notebook for Azure.
+
+What Azure Workbooks Do
+------------------------
+Visualize metrics, logs, and telemetry
+
+Combine data from multiple sources (Log Analytics, Application Insights, Azure Monitor)
+
+Create interactive dashboards for operations, troubleshooting, and reporting
+
+Allow querying, charting, and calculations directly in the portal
+
+
+
+
+
+LAB
+----
+Automatically stop a VM when CPU < 10% and get email and SMS notifications.
+---------------------------------------------------------------------------
+Summary
+-------
+Automation Account
+Create a RunBook
+Create  Action Group
+Create an Alert
+
+
+
+
+Create an Automation Account (if not already)
+--------------------------
+Go to Azure Portal → Automation Accounts → + Create
+
+Fill in:
+-------
+Subscription / Resource Group
+
+Name: MyAutomationAccount
+Region: central India
+System assigned : check
+User assigned; NO
+Connectivity configuration: Public Access
+
+Click Create
+
+Overview --> Create a runbook (in the middle)
+
+Create a Runbook
+----------------
+
+Name: STOPmyVM
+Runbook type: Powershell
+Runtime version: 7.2
+Create
+
+Process automation --> runbooks
+
+Paste the below code 
+
+
+param(
+    [string]$ResourceGroupName = "micro-rg",
+    [string]$VMName = "myvm"
+)
+# Authenticate with Automation Account's Managed Identity
+Connect-AzAccount -Identity
+# Stop the VM
+Stop-AzVM -ResourceGroupName $ResourceGroupName -Name $VMName -Force
+Write-Output "VM $VMName stopped successfully."
+
+
+Save
+
+IMP: Click on Publish
+---
+
+Step 1: Ensure VM Metrics are Available
+-------
+Go to Azure Portal → Virtual Machines → select your VM
+
+Under Monitoring, click Metrics → ensure Percentage CPU metric is being collected.
+
+Step 2: Create an Action Group (Notifications + Automation)
+-------
+Action Groups define what happens when the alert triggers.
+
+select your VM --> Go to Monitor → Alerts → on top--> action groups → + Create
+
+Fill in:
+-------
+Region: Central India
+
+Action group name  : StopVM_Notifications
+Short name: StopVM
+
+Notification type
+-----------------
+Email / SMS / Push / Voice:
+
+Choose Action Type → Email/SMS/Push/Voice
+
+Add your email & phone number
+
+Azure mobile app notification : NO
+Voice: NO
+
+You can have multiple actions in one group: email, SMS, and VM stop.
+Rest keep defaults 
+
+Actions
+------
+Action type: Automation Runbook
+Run runbook: Enabled
+Runbook source : User
+Subcription: select yours
+Automation Account: select yours
+Runbook: STOPmyVM
+
+Automation account: MyAutomationAccount
+Enable the common alert schema: NO
+Name: STOPVM
+Identity: System-assigned 
+
+Create Action Group
+
+Give Automation Account permissions to VM
+--------------------------------------
+Go to VM --> Access Control (IAM) --> Add --> Add role assignment --> Privileged administrator roles --> Owner	
+Assign access to --> Managed identity --> SElect member --> Managed identity: Automationaccount
+What user can do: Allow user to assign all roles (highly privileged) 
+Create
+
+
+
+Step 4: Create Alert Rule for Low CPU
+-------------------------------------
+Go to VM --> Go to Monitoring → Alerts → + Create Alert Rule
+Scope → select your VM
+Condition → Metric: Percentage CPU
+
+Aggregation: Min
+Operator: Less than
+Threshold: 10
+Period: e.g., 5 minutes
+
+Action Group → select the one you created in Step 2
+
+Alert Details → Name it (e.g., StopVM_LowCPU_Alert)
+
+Create Alert Rule
+
+
+Wait for 5 mins to show the rule
+
+
+If dosent work, go to Automationaccount --> runbook and run manually and see if any error
+
+and see if VM stopped
+
+
+

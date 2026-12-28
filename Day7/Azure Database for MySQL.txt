@@ -1,0 +1,109 @@
+Azure Database for MySQL
+-------------------------
+
+Flexible Server --> Advanced Create
+
+Server name : mysqlreya
+Region: Central India
+MySQL version: 8.0
+Workload type: Dev/Test
+Compute + storage :  Burstable, B1ms --> Configure Server --> see details (retention period, capacity etc)
+Availability zone: 1
+High availability : disabled [due to free tier / dev-test]
+Authentication method : MySQL authentication only
+Administrator login: reyaadmin
+Password : Root123456
+
+NEXT : Networking
+
+Connectivity method: Public access
+Database port: 3306
+Public access: check
+Firewall rules: Check allow public access
++ Add current client ip address
+
+NEXT: SKIP
+
+Create
+
+
+
+Use a private VM , install MySQL and connect to db	
+
+or
+
+Install MySQL Workbench
+
+To connect with MySQL workbench client, follow the steps below.
+1. Click the + symbol in the MySQL Connections tab to add a new connection.
+2. Enter a name for the connection in the Connection name field.
+3. Select Standard (TCP/IP) as the Connection Type.
+4. Enter reyatestaz-server.mysql.database.azure.com in hostname field.
+5. Enter huxfekbsvp as username and then enter your Password.
+Go to azure MySQL database --> settings --> Networking --> Download SSL certificate
+6. Go to the SSL tab and update the Use SSL field to Require.
+7. In the SSL CA File field, enter the file location of the DigiCertGlobalRootCA.crt.pem file.
+8. Click Test connection to test the connection.
+9. If the connection is successful, click OK to save the connection.
+
+
+
+Backups and restore
+
+Create Read Replica
+
+
+======================================================
+  
+Setup Postgres on Azure
+-----------------------
+
+Azure Database for PostgreSQL servers : legacy
+
+use Azure Database for PostgreSQL Flexible Servers
+
+
+Server name : reyazpostgres
+Region: Central India
+Postgres Version: 17
+Workload type : Dev
+Compute + storage : Configure server --> select Burstable, B1ms --> 2GB RAM
+Availability zone : 1
+Zonal resiliency : Disabled
+Authentication method : PostgreSQL authentication only
+Administrator login: postgres
+Password: Root123456
+Connectivity method : Public access (allowed IP addresses) and Private endpoint
+Public access: Allow
+Firewall rules: Allow public access from any Azure service within Azure to this server
++ Add current client IP address 
+
+No Private Endpoints
+
+Keep defaults and Create
+
+Follow these steps to connect to an Azure Database for PostgreSQL flexible server using pgAdmin 4:
+------------------------------------------------------------------------------------------------
+
+Open pgAdmin 4: Launch the pgAdmin 4 application on your computer.
+
+Register a new server: In the pgAdmin 4 interface, right-click on "Servers" in the left-side browser tree, and select "Register” -> “Server"
+Configure server details: In the "Register - Server" window, you will see multiple tabs - "General", "Connection", "SSL", and others. Fill in the following details:
+
+General tab
+Name: Provide a name for the connection (e.g., "myAzureFlexInstance").
+
+Connection tab
+Hostname/address: Enter reyazpostgres.postgres.database.azure.com
+
+Port: Leave the port number as is (default is 5432) 
+
+Maintenance database: Leave the default
+
+Username: Enter postgres
+
+Password: Root123456 Click on the "Save password" checkbox if you want the password to be preserved and enter the corresponding password for the user.
+
+Save the configuration: Click the "Save" button to save the server registration. pgAdmin 4 will now establish a connection to your Azure Database for PostgreSQL flexible server.
+
+Access the database: Once connected, you can expand the server in the browser tree to view databases, schemas, and tables. You can also interact with the server using the built-in query tool and manage your database objects.

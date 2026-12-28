@@ -1,0 +1,68 @@
+Azure ACI - Azure Container Instances
+=====================================
+
+Use Azure Container Instances to create and manage Docker containers in Azure without having to set up virtual machines or manage additional infrastructure. 
+
+Azure Container Instances (ACI)
+--------------------------------
+Simple container execution - Run individual containers without orchestrator
+
+Serverless containers - No VMs to manage, pay per second
+
+Fast startup - Seconds to launch containers
+
+Isolated containers - No multi-container orchestration built-in
+
+Best for: Simple apps, task automation, batch jobs, dev/test scenarios
+
+No auto-scaling (manual scaling only)
+
+No built-in service discovery
+
+Direct public IP or VNet integration
+
+LAB
+====
+search for azure container instance
+
+Create --> 
+
+Basics
+------
+Subscription: Azure subscription 1
+Resource group : (new) micro-rg
+Region : Central India
+Container name :reya
+Availability zones (Preview) : None
+SKU : Standard
+Image source : Other registry   [Select ACR, it is working now]
+Image type: Public
+Image : trainerreyaz/ib-image
+OS type : Linux
+Memory (GiB): 1
+Number of CPU cores: 1
+
+
+Networking
+------------
+
+Networking type: Public
+Ports : 80 (TCP)
+DNS name label : ibcont
+DNS name label scope reuse :Tenant
+Monitoring : Enable container instance logs : Off
+
+Advanced
+---------
+Restart policy : On failure
+Command override : [ ]  keep defaults
+
+Create
+
+Open DNS on browser
+
+=============================================================================
+
+
+
+

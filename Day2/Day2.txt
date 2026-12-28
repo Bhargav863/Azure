@@ -1,0 +1,195 @@
+Azure Practicals
+---------------
+
+ 
+TASK 1: Create public VM
+========================
+1.Create a Resource Group
+2.Create a VNET
+3.Create a Public VM
+4.Connect to Public VM via Mobaxterm
+
+
+
+1. Create a Resource Group
+-----------------------
+Search for Resource Group
+
+Create --> Subscription --> Resource group name --> Mumbai-RG --> Create
+
+2. Create a VNET
+------------
+Go to VNET service
+
+Create virtual network
+Subscription
+Resource group: Mumbai-RG
+Virtual network name :     mumbai-vnet
+Region: Central India
+Next
+
+Security: SKIP : Later we create Bastion (to connect to private VM's from internet)
+
+IP address
+Replace 10.0.0.0 to 192.168.0.0/16
+Delete default subnet
+Add Subnet
+Subnet purpose: default
+Name: Mumbai-Subnet
+Include an IPv4 address space: Check
+Starting address: 192.168.1.0
+Size: /24
+Enable private subnet (no default outbound access): NO / Uncheck
+ 
+[if you dont enable, we have internet access. If you enable you dont have internet access. If you enable this, and created a new VM with public IP, internet works. But if you enable this and create a new VM without public IP, internet will not work , it needs now NAT gateway]
+
+NAT gateway: None
+Network security group: Create --> Mumbai-NSG
+Route table: None
+
+Create
+
+3. Create a Public VM
+------------------
+
+Go to VM
+Subscription
+Resource group: Mumbai-RG
+Virtual machine name: VM-Public
+Region: Central india
+Availability options: Availability Zone  [VMSS for autoscaling, Availability set is like a spread placement group in AWS]
+Zone options: Availability Zone
+Availability zone: zone1 [select only 1,  Selecting multiple zones will create one VM per zone.]
+Security type: Standard / Trusted
+Image: ubuntu 24 - free
+VM architecture: x64
+Run with Azure Spot discount: NO
+Size: Standard_B1s
+Authentication type: SSH public key
+Username: azureuser
+SSH public key source: Generate new pair
+SSH Key Type: RSA
+Key pair name: Mumbai-test_key
+Public inbound ports: Allow selected ports
+Select inbound ports: SSH
+NEXT
+
+Disks
+OS disk size: 30GB
+OS disk type : Standard SSD
+Delete with VM: tick
+Key management: Platform-managed-key
+Enable Ultra Disk compatibility: uncheck
+Data disks (additional volume): none
+
+Networking
+Virtual network: Mumbai-VNET
+Subnet: Mumbai-Subnet
+Public IP: New VM-public-IP  [if you dont enable public ip, this VM will become private]
+NIC network security group: Advanced
+Configure network security group: Mumbai-NSG
+Delete public IP and NIC when VM is deleted:: tick
+Load balancing options: None
+
+Management: SKIP
+
+Boot diagnostics: Disabled
+Rest defaults
+
+Advanced: SKIP
+
+Review and Create
+
+
+4.Connect to Public VM via Mobaxterm
+----------------------------------
+Before going to VM, go to NSG and add a SSH protocol
+
+Mumbai-NSG --> Settings --> Inbound security rules --> Add
+Source: Any
+Source port ranges: *
+Destination: Any
+Service: SSH
+Action: allow
+Priority: 1000 [lower the number the most priority]
+Name: SSH-RULE
+
+
+Go to VM --> Connect --> VM access --> Check access
+
+Open Mobaxterm --> Put public IP, --> username= azureuser, pem --> pem
+
+
+Extra task
+==========
+Create a new subnet with Enable private subnet (no default outbound access) = enable/Check
+Create a new VM(private VM) in this subnet, but without public IP and assign existing NSG
+connect to public VM first and then connect to private VM
+login to public VM --> vi vm1_key --> copy paste the key --> chmod 400 vm1_key
+ssh -i vm1_key azureuser@privateip
+apt update -y [see no internet here, as we enable that option while creating subnet, for internet we need NAT, we do later]
+
+
+TASK
+=====
+Create a Windows VM public and connect
+-------------------------------------
+AMI = Windows Server 2025 DataCenter - X64 Gen2
+No pem for Windows, use username and password
+  Use RDP and login: takes time to load
+Check C drive Size
+
+Note: select bigger instance type , login issues will come
+
+Allow RDP protocol in mumbai-NSG
+
+Adding New Disk to VM
+---------------------
+Go to Windows VM --> Settings --> Disk
+Go to Disks
+Subscription :
+Resource group
+Disk name: Test-Disk
+Region: Central India
+Availability zone: Zone1
+Source type: None
+Size: Change Size and select 4GB
+Network access: Enable public access from all networks
+Advanced: SKIP
+Review and Create
+
+Login to VM and Disk Management --> Right Click on Disk --> New Simple Volume
+
+=================================================================================================
+TASK
+-----
+2. Create a Private VM and connect using Bastion
+-----------------------------------------------
+ 
+Name: VM-Private
+Rest are same
+SSH public key source: select existing keypair
+Stored Keys: key
+In Networking --> Public IP --> NONE
+NSG : Advanced --> Mumbai-NSG
+
+Connecting to Private VM
+-------------------
+VM --> Connect --> Connect via Bastion --> Authentication Type : SSH Private Key from Local file
+username: azureuser
+Local file: select key pair
+connect [Once click connect --> Azure will create a bastion server in the backend]
+It will open a new browser
+
+or
+
+Login to Public VM from here connect to private VM
+sudo -s
+vi mumbai-vm_key
+copy paste key
+
+chmod 400 mumbai-vm_key
+
+ssh -i mumbai-vm_key azureuser@192.168.2.4
+
+sudo -s

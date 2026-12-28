@@ -1,0 +1,389 @@
+Azure Storage
+=============
+
+Azure Storage is Microsoft’s cloud storage solution that provides scalable, highly available, durable, secure storage for all kinds of data.
+
+Data can be Unstructured and structured
+
+Unstructured: unstructured data has no predefined model and exists in raw formats, such as img, videos, files, ppt, notepads etc
+
+Structured data is organized in a predefined format, like in tables with rows and columns, databases, making it easy to search and analyze using tools like SQL
+
+It offers multiple storage types under one Storage Account.
+
+1. What is a Storage Account?
+=============================
+
+A Storage Account is a container for all Azure storage services.
+It provides:
+
+A unique namespace (e.g., mystorage123.blob.core.windows.net)
+Scalability
+Redundancy options (LRS, ZRS, GRS, RA-GRS etc.)
+Access control (SAS, RBAC, Access Keys)
+Encryption at rest (enabled by default)
+
+Types of Storage Accounts
+-=======================
+
+| Type                          | Description                            |
+| ----------------------------- | -------------------------------------- |
+| **General Purpose v2 (GPv2)** | Default, supports all features + tiers |
+| **Block Blob Storage**        | Optimized for block blobs only         |
+| **FileStorage**               | High-performance file shares           |
+| **Premium SSD / Ultra Disk**  | High-performance VM disks              |
+
+
+Types of Storage Services
+=========================
+
+                 +-----------------------+
+                    |   Azure Storage       |
+                    |   Account             |
+                    +-----------------------+
+                               |
+        -------------------------------------------------
+        |                |                |              |
+   +---------+     +---------+     +---------+     +---------+
+   | Blobs   |     | Tables  |     | Queues  |     | Files   |
+   | Storage |     | Storage |     | Storage |     | Storage |
+   +---------+     +---------+     +---------+     +---------+
+        |                |                |              |
+   Images, Videos   NoSQL Data       Messaging       File Shares
+   Documents        (Key-Value)      (Async)         (SMB/NFS)
+
+----------------------------------------------------------------------------------------------------
+| Storage Type      | Used For                                                 | Protocol          |
+| ----------------- | -------------------------------------------------------- | ----------------- |
+
+| **Blob Storage**  | Unstructured data: images, videos, logs, backups         | HTTP/HTTPS (REST) |
+
+| **File Storage**  | SMB-based shared file systems - Unstructured             | SMB, NFS          |
+
+| **Queue Storage** | Messaging between services                               | REST              |
+
+| **Table Storage** | Structured data: NoSQL key-value storage                 | REST              |
+
+| **Disk Storage**  | OS + Data disks for VMs                                  | Managed disks     |
+
+simple understanding
+---------------------
+Blob → Files
+Table → Data (like Excel but NoSQL)
+Queue → Messages
+File → Shared folders
+
+
+BLOB : Binary Large Object 
+BLOB meaning file , like objects in AWS S3
+
+While creating a Blob Storage you need to select Standard or Premium
+
+Standard: It has HDD type
+Premium: It has SSD
+
+Premium has again Storage Types as below
+
+Azure Blob Storage Types
+========================
+
+Example: When you download any file from internet, it shows a progress bar and usually it will download in the form of blocks, and all collection of blocks will be formed as a single file to download. So total size of the file is a combination of blocks.
+
+Blob storage has 3 kinds of blobs:
+
+1️⃣ Block Blobs
+-------------
+Purpose: Store large amounts of unstructured data efficiently.
+Structure: Made up of individual "blocks" (each up to ~4,000 MB). You upload these blocks and then commit them to form the final blob.
+Max Size: ~190.7 TiB (50,000 blocks * 4,000 MB each)
+Best For: Images, videos, documents , Backup and archive data, Log files
+Use Case: Uploading a large video file. The client SDK breaks it into blocks, uploads them in parallel for speed, and then commits the list of blocks to create the blob. Same in AWS like MPU
+
+2️⃣ Append Blobs
+--------------
+Purpose: Optimized for append operations only. You can only add blocks to the end; modifying existing content is not supported.
+Structure: Also made of blocks, but they are always appended to the end.
+Max Size: ~195 GiB
+Best For: Logging data (application logs, audit trails), Streaming data (sensor data, IoT telemetry)
+Use Case: A fleet of IoT devices constantly appending temperature readings to the same blob.
+
+3️⃣ Page Blobs
+------------
+Purpose: Designed for frequent random read/write operations. They store virtual hard drive (VHD) files.
+Structure: Made up of 512-byte "pages" that you can read from and write to arbitrarily.
+Max Size: 8 TiB (for standard storage) / 64 TiB (for premium storage)
+Best For: Azure Virtual Machine disks (the VHD files for OS and Data disks) , Database storage (though often managed separately now)
+Use Case: The persistent disk for an Azure Windows/Linux VM.
+
+
+Access Tiers (Hot vs Cool vs Archive)
+=====================================
+
+| Tier        | Access Frequency      | Storage Cost | Access Cost     | Use cases                   |
+| ----------- | --------------------- | ------------ | --------------- | --------------------------- |
+| **Hot**     | Frequently accessed   | High         | Low             | Web apps, content delivery  |
+| **Cool**    | Infrequently accessed | Medium       | Medium          | Backups, archives 30+ days  |
+| **Cold**    | Rarely accessed       | Lowest       | Highest + delay | Long-term archive 180+ days |
+
+
+Redundancy Options
+==================
+
+| Redundancy                          | Where Data is Stored                       | Failure Protection                  |
+| ----------------------------------- | ------------------------------------------ | ----------------------------------- |
+| **LRS** (Locally Redundant Storage) | 3 copies in **one** datacenter             | Protects against local disk failure |
+| **ZRS** (Zone Redundant)            | Across **3 AZs**                           | Zone failure tolerant               |
+| **GRS** (Geo-Redundant)             | LRS + async replica to another region      | Regional outage protection          |
+| **RA-GRS** (Read-Access GRS)        | Same as GRS + **read access** to secondary | Disaster recovery reading           |
+
+Replicates to another region.
+--------------------------
+RA-GRS (Read Access GRS) : Allows read access from secondary region.
+
+GZRS / RA-GZRS : ZRS + GRS combination for highest durability
+
+Performance Tiers
+===============
+
+| Tier                   | Use Case                        |
+| ---------------------- | ------------------------------- |
+| **Standard (HDD/SSD)** | General-purpose workloads       |
+| **Premium (SSD)**      | High IOPS (VM disks, databases) |
+
+
+   
+
+
+Azure Storage Practicals
+=======================
+
+Create a Storage Account
+-----------------------
+Go to Azure Portal → search Storage accounts.
+
+Click Create.
+
+Fill:
+
+Resource group: storage-lab-rg
+Storage account name: storagelabreya<unique>
+Region: Central India
+Preferred storage type : Azure blob Storage Gen 2
+Primary workload : General Purpose
+Performance: Standard
+Redundancy: LRS
+
+Advanced: Defaults
+
+Networking: Keep Defaults
+Public network access : Enable 
+
+Data Protection: Keep Defaults / If you dont want backups, uncheck
+
+Click Review + Create → Create
+
+Create Containers(Bucket) and Upload Files (Blob Storage)
+----------------------------------------------
+
+search for storage account --> go inside --> Data Storage --> Containers
+Add Container
+Name : testcontainer
+Anonymous access level : Private
+
+Click on testcontainer --> Upload --> select a sample file ---> Advanced
+Blob Type: Block Blob
+
+[3 types of blob types: block blob(all normal files), append blob(appending) and page blob(vhd, like uploading external hardisk)]
+
+Block size : 4MB default
+Access tier : Hot [inferred meaning, it is inherited from storage account configuration by default it is HOT]
+
+Upload
+
+Click on the file --> URL : https://reyastorage.blob.core.windows.net/testcontainer/bastion.png [cannot access because it is private]
+download, delete, change tier , accquire lease [lock], break lease[unlock]
+
+
+How to make it public
+----------------------
+Search for Storage account --> select --> settings --> Configurations
+Allow Blob anonymous access : Enabled  --> Save
+
+Go to Storage account --> Data Storage --> container --> testcontainer --> change access level --> 
+Blob [only for a file] --> select this
+container [for entire container]
+save
+
+Now Click file --> open URL
+
+Note: it will take time to make public
+
+Note: We are making the entire container public, so if any other blob uploads it will be also public
+
+Upload another file and see if blob is public or private?
+-----------------------------------------------------
+Upload --> access url --> it will access, so public
+
+
+1. Blob (Anonymous Read Access for Blobs)
+-----------------------------------------
+Anyone on the internet can access individual blobs ONLY if they know the exact URL.
+Container listing is NOT allowed.
+You cannot list files; only direct blob access works.
+Example:
+✔ https://storacct.blob.core.windows.net/container/file1.jpg → Accessible
+✖ https://storacct.blob.core.windows.net/container/ → Not accessible (403)
+
+use case: When you want to share a file publicly but don’t want the whole container browsable.
+
+2. Container (Anonymous Read Access for Container & Blobs)
+------------------------------------------------------
+Anyone can list all blobs in the container.
+Anyone can read all blobs inside it.
+Example:
+✔ https://storacct.blob.core.windows.net/container/ → Shows list of all blobs
+✔ https://storacct.blob.core.windows.net/container/file1.jpg → Accessible
+
+use case: Hosting static websites,Public images/files where listing is allowed
+
+
+
+Create a another public container
+-------------------------------
+
+Go to Storage account --> Containers --> Add container	
+Name: publiccontainer
+Anonymous access level : Blob
+Upload --> file --> And access URL
+
+
+Enable Static Website Hosting
+------------------------------
+
+First Enable Static Website Hosting on Storage account level
+
+Storage account -> Data Management --> Static Website
+
+Index document name : index.html
+
+Primary endpoint : https://reyastorage.z29.web.core.windows.net/
+
+An Azure Storage container has been created to host your static website.
+$web
+
+
+Upload --> drag and drop html files --> upload
+
+The Limitation
+--------------
+Each Azure Storage Account can only host one static website
+The static website feature is enabled at the storage account level, not the container level
+When you enable static website, it automatically creates a specific container named $web that serves as the root
+You can only have one $web container per storage account
+
+Work Around: Subdirectory Approach (Single Website, Multiple "Sites")
+-------------------------------------------------------
+Host multiple "sites" as subdirectories within the same $web container:
+Main site: https://mystorage.z6.web.core.windows.net/
+Site 1: https://mystorage.z6.web.core.windows.net/site1/
+Site 2: https://mystorage.z6.web.core.windows.net/site2/
+
+
+===========
+Versioning
+===========
+
+BY default versioning is disabled
+Versioning is enabled at the storage account level (affects all containers)
+
+Go to storage account --> Data Protection --> Tracking --> Enable versioning for blobs [Keep all versions] --> save
+
+Create a new container --> Name: versioningexample, Private
+Upload file to a container
+
+below add filter 
+Next to search bar --> Change only show active blob to show active and deleted blobs
+see status is current version
+Now back to show active blobs
+
+Upload the same file 3 times --> while uploading --> check overwrite if file already exits
+
+Now select the file --> After lease state column --> Click on ...  --> view versions 
+
+Now delete the original file 
+
+Change only show active blob to show active and deleted blobs
+
+select the file --> see status is previous version --> Click on ...  --> view versions --> select which ever you want to restore --> ... --> make as current version
+
+Now back and select show active blob	---> blob is restored
+
+
+under ... --> there is version and snapshot
+
+Versioning is on storage account level
+Snapshot is blob level meaning individually can take backup of blob. If blob is deleted , snapshots are also deleted
+
+
+SAS Token (Shared Access Signature) like pre-signed URL in AWS
+===================================
+
+An Azure SAS (Shared Access Signature) token is a URI that grants limited, temporary access to an Azure Storage resource without sharing the account key
+
+Types of SAS Tokens:
+--------------------
+Account SAS: Access to storage account level (all services)
+Service SAS: Access to specific service (Blob, File, Queue, Table)
+User Delegation SAS: Most secure (uses Azure AD credentials)
+
+We'll focus on Service SAS for blob access.
+
+
+Go to your Storage Account → Containers --> Select your container --> 	Click on the specific blob name --> ... --> Generate SAS
+
+Blob SAS URL --> open in browser
+
+Storage Browser
+================
+
+go to storage account --> left side --> Storage browser --> Can access all from here also
+
+
+
+Delete and restore container
+----------------------------
+
+Delete the container from ...
+change only show active containers to show active and deleted containers
+see container status is deleted
+click ...
+and undelete
+container status is active
+
+
+FrontDoor and CDN 
+LifeCycle Management
+Replication
+
+
+Important Notes & Scenarios
+----------------------------
+What if Soft Delete is NOT enabled?
+----------------------------------
+If you delete a container without soft delete enabled, the action is permanent and immediate. There is no way to recover the container or its contents through the Azure Portal. Your only option would be to check if you have a backup from a different source.
+
+What happens when the Retention Period expires?
+----------------------------------------------
+Once the soft delete retention period (e.g., 7 days) passes, the container and all its data are permanently deleted and can no longer be restored.
+
+Restoring a Container with the Same Name:
+----------------------------------------
+If you create a new container with the exact same name as a soft-deleted container, you cannot restore the original one until the new one is deleted. The undelete function requires the name to be available.
+
+
+
+
+
+Download Azure storage explorer and connect to storage account .. and use access key from security+Networking and can access blobs,fileshare, tables and queues
+
+
